@@ -54,122 +54,111 @@
     </div>
 </div>
 
-<!-- Bảng thông tin tài khoản sau khi áp dụng bộ lọc. -->
+<!-- Danh sách tài khoản được chia riêng theo từng vai trò. -->
 <div class="x_panel">
     <div class="x_title">
-        <h2><i class="fa-solid fa-list mr-1"></i> Danh sách người dùng & nhân viên ({{ $users->total() }} tài khoản)</h2>
+        <h2><i class="fa-solid fa-list mr-1"></i> Danh sách tài khoản ({{ $totalUsers }} tài khoản)</h2>
         <div class="clearfix"></div>
     </div>
-    <div class="x_content table-responsive">
-        <table class="table table-custom table-hover">
-            <thead>
-                <tr>
-                    <th width="70">Avatar</th>
-                    <th>Họ và tên</th>
-                    <th>Email</th>
-                    <th>Số điện thoại</th>
-                    <th>Vai trò</th>
-                    <th>Trạng thái</th>
-                    <th>Ngày tạo</th>
-                    <th width="160" class="text-center">Hành động</th>
-                </tr>
-            </thead>
-            <tbody>
-                {{-- Duyệt từng tài khoản; nếu không có dữ liệu thì hiển thị thông báo. --}}
-                @forelse($users as $u)
-                <tr>
-                    <td>
-                        {{-- Ưu tiên ảnh đại diện đã lưu; nếu chưa có thì dùng ảnh chữ cái tự động. --}}
-                        @if($u->avatar)
-                            <img src="{{ asset($u->avatar) }}" class="rounded-circle" style="width: 40px; height: 40px; object-fit: cover;" alt="{{ $u->name }}">
-                        @else
-                            <img src="https://ui-avatars.com/api/?name={{ urlencode($u->name) }}&background=2A3F54&color=fff&size=50" class="rounded-circle" style="width: 40px; height: 40px;" alt="{{ $u->name }}">
-                        @endif
-                    </td>
-                    <td>
-                        <strong class="text-dark">{{ $u->name }}</strong>
-                        @if($u->id === auth()->id())
-                            <span class="badge badge-light border text-danger ml-1">(Bạn)</span>
-                        @endif
-                    </td>
-                    <td>{{ $u->email }}</td>
-                    <td>{{ $u->phone_number ?: 'Chưa cập nhật' }}</td>
-                    <td>
-                        {{-- Hiển thị vai trò dựa trên tên role trong cơ sở dữ liệu. --}}
-                        @if($u->role && $u->role->name === 'admin')
-                            <span class="badge badge-danger px-2 py-1"><i class="fa-solid fa-shield mr-1"></i> Quản trị viên</span>
-                        @elseif($u->role && $u->role->name === 'staff')
-                            <span class="badge badge-primary px-2 py-1"><i class="fa-solid fa-user-tie mr-1"></i> Nhân viên</span>
-                            @if($u->defaultShift)
-                                <div class="mt-1">
-                                    <span class="badge badge-info" style="font-size: 11px; background-color: #17a2b8; color: #fff;">
-                                        <i class="fa-regular fa-clock mr-1"></i> {{ $u->defaultShift->name }}
-                                    </span>
+    <div class="x_content">
+        <div class="row">
+            @foreach($roleGroups as $roleName => $group)
+                @php($roleUsers = $usersByRole[$roleName])
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0 text-{{ $group['color'] }}">
+                                <i class="fa-solid {{ $group['icon'] }} mr-2"></i>{{ $group['label'] }}
+                            </h5>
+                            <span class="badge badge-{{ $group['color'] }}">{{ $roleUsers->total() }}</span>
+                        </div>
+
+                        <div class="card-body p-0">
+                            @forelse($roleUsers as $u)
+                                <div class="p-3 border-bottom">
+                                    <div class="d-flex align-items-center mb-2">
+                                        @if($u->avatar)
+                                            <img src="{{ asset($u->avatar) }}" class="rounded-circle mr-2" style="width: 42px; height: 42px; object-fit: cover;" alt="{{ $u->name }}">
+                                        @else
+                                            <img src="https://ui-avatars.com/api/?name={{ urlencode($u->name) }}&background=2A3F54&color=fff&size=50" class="rounded-circle mr-2" style="width: 42px; height: 42px;" alt="{{ $u->name }}">
+                                        @endif
+                                        <div style="min-width: 0;">
+                                            <strong class="text-dark">{{ $u->name }}</strong>
+                                            @if($u->id === auth()->id())
+                                                <span class="badge badge-light border text-danger">(Bạn)</span>
+                                            @endif
+                                            <div class="small text-muted text-break">{{ $u->email }}</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="small mb-2">
+                                        <div><i class="fa-solid fa-phone mr-1 text-muted"></i>{{ $u->phone_number ?: 'Chưa cập nhật số điện thoại' }}</div>
+                                        @if($roleName === 'staff' && $u->defaultShift)
+                                            <div class="mt-1">
+                                                <span class="badge badge-info"><i class="fa-regular fa-clock mr-1"></i>{{ $u->defaultShift->name }}</span>
+                                            </div>
+                                        @endif
+                                        <div class="mt-1">
+                                            @if($u->status === 'active')
+                                                <span class="badge-status badge-active">Hoạt động</span>
+                                            @elseif($u->status === 'banned')
+                                                <span class="badge-status badge-banned">Đã bị khóa</span>
+                                            @else
+                                                <span class="badge-status badge-pending">Chờ kích hoạt</span>
+                                            @endif
+                                            <span class="text-muted ml-1">
+                                                <i class="fa-regular fa-calendar mr-1"></i>{{ $u->created_at->format('d/m/Y') }}
+                                                <i class="fa-regular fa-clock ml-1 mr-1"></i>{{ $u->created_at->format('H:i') }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div class="d-flex align-items-center">
+                                        @if($u->id !== auth()->id())
+                                            <form action="{{ route('admin.users.toggle', $u->id) }}" method="POST" class="d-inline mr-1">
+                                                @csrf
+                                                @method('PATCH')
+                                                <button type="submit" class="btn btn-sm {{ $u->status === 'active' ? 'btn-outline-warning' : 'btn-outline-success' }} btn-sm-action" title="{{ $u->status === 'active' ? 'Khóa tài khoản' : 'Mở khóa' }}">
+                                                    <i class="fa-solid {{ $u->status === 'active' ? 'fa-lock' : 'fa-lock-open' }}"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+
+                                        <a href="{{ route('admin.users.edit', $u->id) }}" class="btn btn-sm btn-warning btn-sm-action mr-1" title="Chỉnh sửa">
+                                            <i class="fa-solid fa-pen-to-square"></i>
+                                        </a>
+
+                                        @if($u->id !== auth()->id())
+                                            <form action="{{ route('admin.users.destroy', $u->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tài khoản này?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-danger btn-sm-action" title="Xóa">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </div>
-                            @endif
-                        @else
-                            <span class="badge badge-secondary px-2 py-1"><i class="fa-solid fa-user mr-1"></i> Khách hàng</span>
-                        @endif
-                    </td>
-                    <td>
-                        {{-- Chuyển mã trạng thái trong database thành nhãn tiếng Việt. --}}
-                        @if($u->status === 'active')
-                            <span class="badge-status badge-active">Hoạt động</span>
-                        @elseif($u->status === 'banned')
-                            <span class="badge-status badge-banned">Đã bị khóa</span>
-                        @else
-                            <span class="badge-status badge-pending">Chờ kích hoạt</span>
-                        @endif
-                    </td>
-                    <td><small class="text-muted">{{ $u->created_at->format('d/m/Y') }}</small></td>
-                    <td class="text-center">
-                        <!-- Nút khóa hoặc mở khóa nhanh; không cho tự khóa tài khoản đang đăng nhập. -->
-                        @if($u->id !== auth()->id())
-                        <form action="{{ route('admin.users.toggle', $u->id) }}" method="POST" class="d-inline">
-                            @csrf
-                            @method('PATCH')
-                            <button type="submit" class="btn btn-sm {{ $u->status === 'active' ? 'btn-outline-warning' : 'btn-outline-success' }} btn-sm-action" title="{{ $u->status === 'active' ? 'Khóa tài khoản' : 'Mở khóa' }}">
-                                <i class="fa-solid {{ $u->status === 'active' ? 'fa-lock' : 'fa-lock-open' }}"></i>
-                            </button>
-                        </form>
-                        @endif
+                            @empty
+                                <div class="text-center py-5 text-muted">
+                                    <i class="fa-solid fa-user-slash fa-2x mb-2 d-block"></i>
+                                    Chưa có {{ mb_strtolower($group['label']) }} phù hợp.
+                                </div>
+                            @endforelse
+                        </div>
 
-                        <!-- Mở trang chỉnh sửa thông tin tài khoản. -->
-                        <a href="{{ route('admin.users.edit', $u->id) }}" class="btn btn-sm btn-warning btn-sm-action" title="Chỉnh sửa">
-                            <i class="fa-solid fa-pen-to-square"></i>
-                        </a>
-
-                        <!-- Xóa tài khoản; yêu cầu xác nhận trước khi gửi request DELETE. -->
-                        @if($u->id !== auth()->id())
-                        <form action="{{ route('admin.users.destroy', $u->id) }}" method="POST" class="d-inline" onsubmit="return confirm('Bạn có chắc chắn muốn xóa tài khoản này?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="btn btn-sm btn-danger btn-sm-action" title="Xóa">
-                                <i class="fa-solid fa-trash"></i>
-                            </button>
-                        </form>
+                        @if($roleUsers->hasPages())
+                            <div class="card-footer bg-white">
+                                {{ $roleUsers->links('pagination::bootstrap-4') }}
+                            </div>
                         @endif
-                    </td>
-                </tr>
-                @empty
-                <tr>
-                    <td colspan="8" class="text-center py-5 text-muted">
-                        <i class="fa-solid fa-user-slash fa-2x mb-2 d-block"></i>
-                        Không tìm thấy tài khoản nào theo tiêu chí tìm kiếm.
-                    </td>
-                </tr>
-                @endforelse
-            </tbody>
-        </table>
+                    </div>
+                </div>
+            @endforeach
+        </div>
 
-        <!-- Phân trang và thông tin vị trí các bản ghi đang hiển thị. -->
-        <div class="d-flex justify-content-between align-items-center mt-3">
-            <div class="text-muted small">
-                Hiển thị {{ $users->firstItem() ?? 0 }} đến {{ $users->lastItem() ?? 0 }} trong tổng số {{ $users->total() }} tài khoản
-            </div>
-            <div>
-                {{ $users->links('pagination::bootstrap-4') }}
-            </div>
+        <div class="text-muted small">
+            Tổng cộng {{ $totalUsers }} tài khoản phù hợp với điều kiện tìm kiếm.
         </div>
     </div>
 </div>

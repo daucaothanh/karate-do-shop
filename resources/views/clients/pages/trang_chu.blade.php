@@ -4,8 +4,56 @@
 
 @push('styles')
 <style>
+    .home-brands-heading {
+        width: 100%;
+        container-type: inline-size;
+        margin: 0 auto 40px;
+        padding: 0 12px;
+        text-align: center;
+    }
+    .home-brands-title {
+    margin: -20pt auto 0;
+    color: #d32f2f;
+    font-family: Tahoma, Arial, sans-serif;
+    font-size: min(3.5vw, 46px);
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+    transform: translateY(-55px);
+}
+    .home-brands-heading::after {
+    content: '';
+    display: block;
+    width: 88px;
+    height: 4px;
+    margin: -40px auto 0;
+    border-radius: 3px;
+    background: #d32f2f;
+    }
+    @media (max-width: 575px) {
+        .home-brands-heading { margin-bottom: 28px; }
+    }
+    .home-feature-area {
+        margin: 0;
+        padding-bottom: 20px;
+    }
+    .home-feature-area .container {
+        padding-bottom: 0;
+    }
+    .ltn__footer-area .footer-top-area {
+        padding-top: 30px;
+    }
     .home-call-to-action {
         overflow: hidden;
+        padding-top: 40px;
+        padding-bottom: 50px;
+    }
+    #home-products {
+        padding-bottom: 20px;
+    }
+    #home-products .pagination {
+        margin-top: 0;
+        margin-bottom: 0;
     }
     .home-call-to-action .ltn__call-to-4-img-1,
     .home-call-to-action .ltn__call-to-4-img-2 {
@@ -22,6 +70,44 @@
     }
     .home-call-to-action .call-to-action-inner-4 {
         z-index: 2;
+        width: 100%;
+        padding: 50px 30px;
+        background:
+            linear-gradient(rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.75)),
+            url('{{ asset('assets/clients/img/banner/anhbanner.png') }}') center / cover no-repeat;
+    }
+    .home-call-to-action .call-to-action-inner-4 .section-title-area,
+    .home-call-to-action .call-to-action-inner-4 p {
+        text-align: center;
+    }
+    .home-hero-slide .slide-title {
+        font-size: clamp(26px, 3.2vw, 42px);
+        line-height: 1.08;
+    }
+    .home-hero-slide-1 .slide-item-info {
+        max-width: 30%;
+    }
+    @media (min-width: 992px) {
+        .home-hero-slide-1 {
+            background-position: center 80%;// chỉnh lại vị trí của hình nền để phù hợp với nội dung
+        }
+        .home-hero-slide-1 .slide-item-info {
+            transform: translateY(-55px);
+        }
+    }
+    .home-hero-slide-2 .slide-item-info {
+        max-width: 33%;
+        margin-left: auto;
+    }
+    .home-hero-slide-2 .slide-item-info-inner {
+        margin-left: auto;
+        text-align: right;
+    }
+    @media (max-width: 767px) {
+        .home-hero-slide-1 .slide-item-info,
+        .home-hero-slide-2 .slide-item-info {
+            max-width: 100%;
+        }
     }
     @media (max-width: 991px) {
         .home-call-to-action .ltn__call-to-4-img-1,
@@ -218,7 +304,7 @@
 <div class="ltn__slider-area ltn__slider-3 section-bg-1">
     <div class="ltn__slide-one-active slick-slide-arrow-1 slick-slide-dots-1">
         <!-- Slide 1 -->
-        <div class="ltn__slide-item ltn__slide-item-2 ltn__slide-item-3 ltn__slide-item-3-normal bg-image"
+        <div class="ltn__slide-item ltn__slide-item-2 ltn__slide-item-3 ltn__slide-item-3-normal bg-image home-hero-slide home-hero-slide-1"
             data-bg="{{ asset('assets/clients/img/slider/13.png') }}">
             <div class="ltn__slide-item-inner">
                 <div class="container">
@@ -247,7 +333,7 @@
         </div>
 
         <!-- Slide 2 -->
-        <div class="ltn__slide-item ltn__slide-item-2 ltn__slide-item-3 ltn__slide-item-3-normal bg-image"
+        <div class="ltn__slide-item ltn__slide-item-2 ltn__slide-item-3 ltn__slide-item-3-normal bg-image home-hero-slide home-hero-slide-2"
             data-bg="{{ asset('assets/clients/img/slider/14.png') }}">
             <div class="ltn__slide-item-inner text-right text-end">
                 <div class="container">
@@ -283,10 +369,12 @@
     </div>
 </div>
 <!-- SLIDER AREA END -->
-
 <!-- BANNER AREA START -->
-<div class="ltn__banner-area mt-120 mb-90">
+<div class="ltn__banner-area mt-50 mb-0">
     <div class="container">
+        <div class="home-brands-heading">
+            <h2 class="home-brands-title">Các Thương Hiệu Nổi Tiếng Của Chúng Tôi</h2>
+        </div>
         <div class="row ltn__custom-gutter--- justify-content-center">
             <div class="col-lg-6 col-md-6">
                 <div class="ltn__banner-item">
@@ -316,47 +404,8 @@
         </div>
     </div>
 </div>
-<!-- BANNER AREA END -->
-
-<!-- CATEGORY AREA START -->
-<div class="ltn__category-area section-bg-1-- ltn__primary-bg before-bg-1 bg-image bg-overlay-theme-black-5--0 pt-115 pb-90"
-    data-bg="{{ asset('assets/clients/img/banner/11.jpg') }}">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="section-title-area ltn__section-title-2 text-center">
-                    <h6 class="section-subtitle ltn__secondary-color font-weight-bold">// TRANG THIẾT BỊ VÕ THUẬT //</h6>
-                    <h1 class="section-title white-color font-weight-bold">Danh Mục Sản Phẩm</h1>
-                </div>
-            </div>
-        </div>
-        <div class="row justify-content-center">
-            @foreach($categories as $cat)
-                <div class="col-xl-3 col-lg-3 col-md-4 col-sm-6 col-6 mb-4">
-                    <div class="ltn__category-item ltn__category-item-3 text-center" style="background: #ffffff; border-radius: 12px; padding: 22px 14px; height: 100%; box-shadow: 0 4px 15px rgba(0,0,0,0.08); transition: transform 0.3s ease;">
-                        <div class="ltn__category-item-img mb-3" style="height: 90px; display: flex; align-items: center; justify-content: center;">
-                            <a href="{{ route('products.index', ['category' => $cat->slug]) }}">
-                                <img src="{{ asset($cat->image) }}" alt="{{ $cat->name }}" style="max-height: 80px; max-width: 100%; object-fit: contain;">
-                            </a>
-                        </div>
-                        <div class="ltn__category-item-name">
-                            <h5 class="mb-1" style="font-size: 14.5px; font-weight: 700;">
-                                <a href="{{ route('products.index', ['category' => $cat->slug]) }}" class="text-dark">
-                                    {{ $cat->name }}
-                                </a>
-                            </h5>
-                            <h6 class="text-muted small mb-0 font-weight-normal">({{ $cat->products_count ?? $cat->products()->count() }} sản phẩm)</h6>
-                        </div>
-                    </div>
-                </div>
-            @endforeach
-        </div>
-    </div>
-</div>
-<!-- CATEGORY AREA END -->
-
 <!-- PRODUCT TAB AREA START (product-item-3) -->
-<div class="ltn__product-tab-area ltn__product-gutter pt-115 pb-70">
+<div id="home-products" class="ltn__product-tab-area ltn__product-gutter pt-30 pb-70">
     <div class="container">
         <div class="row">
             <div class="col-lg-12">
@@ -381,7 +430,7 @@
                     <div class="tab-pane fade active show" id="liton_tab_all">
                         <div class="ltn__product-tab-content-inner">
                             <div class="row">
-                                @forelse($allProducts->take(8) as $product)
+                                @forelse($products as $product)
                                     @php
                                         $imgSrc = $product->image ?: ($product->images->first()->image ?? 'assets/clients/img/karate/vo-phuc-rikaido.png');
                                     @endphp
@@ -453,6 +502,11 @@
                                     </div>
                                 @endforelse
                             </div>
+                            @if($products->hasPages())
+                                <div class="d-flex justify-content-center mt-2">
+                                    {{ $products->links('pagination::bootstrap-4') }}
+                                </div>
+                            @endif
                         </div>
                     </div>
 
@@ -541,140 +595,11 @@
         </div>
     </div>
 </div>
-<!-- PRODUCT TAB AREA END -->
-
-<!-- COUNTER UP AREA START -->
-<div class="ltn__counterup-area bg-image bg-overlay-theme-black-80 pt-115 pb-70" data-bg="{{ asset('assets/clients/img/banner/6.jpg') }}">
-    <div class="container">
-        <div class="row">
-            <div class="col-md-3 col-sm-6 align-self-center">
-                <div class="ltn__counterup-item-3 text-color-white text-center">
-                    <h1><span class="counter">733</span><span class="counterUp-icon">+</span></h1>
-                    <h6>Khách hàng đã phục vụ</h6>
-                </div>
-            </div>
-            <div class="col-md-3 col-sm-6 align-self-center">
-                <div class="ltn__counterup-item-3 text-color-white text-center">
-                    <h1><span class="counter">33</span><span class="counterUp-letter">K</span><span class="counterUp-icon">+</span></h1>
-                    <h6>Bộ võ phục đã bán</h6>
-                </div>
-            </div>
-            <div class="col-md-3 col-sm-6 align-self-center">
-                <div class="ltn__counterup-item-3 text-color-white text-center">
-                    <h1><span class="counter">100</span><span class="counterUp-icon">%</span></h1>
-                    <h6>Sản phẩm Karate-Do chuẩn WKF</h6>
-                </div>
-            </div>
-            <div class="col-md-3 col-sm-6 align-self-center">
-                <div class="ltn__counterup-item-3 text-color-white text-center">
-                    <h1><span class="counter">63</span><span class="counterUp-icon">+</span></h1>
-                    <h6>Tỉnh thành giao hàng</h6>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- COUNTER UP AREA END -->
-
-<!-- PRODUCT AREA START (New Products / Sản Phẩm Mới) -->
-<div class="ltn__product-area ltn__product-gutter pt-115 pb-70">
-    <div class="container">
-        <div class="row">
-            <div class="col-lg-12">
-                <div class="section-title-area ltn__section-title-2 text-center mb-40">
-                    <h6 class="section-subtitle ltn__secondary-color font-weight-bold">// BỘ SƯU TẬP MỚI //</h6>
-                    <h1 class="section-title font-weight-bold">Sản Phẩm Mới Nhất</h1>
-                    <p class="text-muted mx-auto" style="max-width: 620px; font-size: 15px;">
-                        Khám phá các dòng võ phục Karate-Do chuẩn WKF, đai thi đấu và trang bị bảo hộ cao cấp vừa mới cập bến cửa hàng.
-                    </p>
-                </div>
-            </div>
-        </div>
-        <div class="row">
-            @forelse($newProducts as $product)
-                @php
-                    $imgSrc = $product->image ?: ($product->images->first()->image ?? 'assets/clients/img/karate/vo-phuc-rikaido.png');
-                @endphp
-                <div class="col-xl-3 col-lg-4 col-sm-6 col-12 mb-4">
-                    <div class="karate-prod-card">
-                        <div class="karate-img-container">
-                            <a href="{{ route('products.show', $product->slug) }}">
-                                <img src="{{ asset($imgSrc) }}" alt="{{ $product->name }}">
-                            </a>
-                            <span class="karate-cat-tag">{{ $product->category->name ?? 'Karate-Do' }}</span>
-                            <span class="karate-stock-tag" style="background: #e0f2fe; color: #0284c7; border: 1px solid #7dd3fc; font-weight: 700;">
-                                <i class="fa-solid fa-sparkles mr-1"></i> Mới về
-                            </span>
-                        </div>
-                        <div class="karate-card-body">
-                            <div>
-                                <div class="text-warning small mb-1">
-                                    <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
-                                    <span class="text-muted ml-1" style="font-size: 11px;">(5.0)</span>
-                                </div>
-                                <div class="karate-card-title">
-                                    <a href="{{ route('products.show', $product->slug) }}">{{ $product->name }}</a>
-                                </div>
-                            </div>
-                            <div>
-                                <div class="karate-price-wrap">
-                                    <div class="karate-price-left">
-                                        <span class="karate-main-price">{{ number_format($product->price, 0, ',', '.') }} ₫</span>
-                                        <span class="karate-unit-text">/ {{ $product->unit ?? 'Bộ' }}</span>
-                                    </div>
-                                    <div class="karate-stock-right">
-                                        @if($product->stock > 0)
-                                            <span class="karate-stock-qty" title="Số lượng còn lại trong kho">
-                                                Còn: <strong>{{ $product->stock }}</strong>
-                                            </span>
-                                        @else
-                                            <span class="karate-stock-qty out-of-stock" title="Sản phẩm tạm hết hàng">
-                                                Hết hàng
-                                            </span>
-                                        @endif
-                                    </div>
-                                </div>
-                                <div class="d-flex align-items-center gap-2">
-                                    <form method="POST" action="{{ route('cart.store') }}" class="flex-grow-1 mr-2">
-                                        @csrf
-                                        <input type="hidden" name="product_id" value="{{ $product->id }}">
-                                        <input type="hidden" name="quantity" value="1">
-                                        <button type="submit" class="btn-add-cart-main w-100">
-                                            <i class="fa-solid fa-cart-plus"></i>
-                                            <span>Thêm vào giỏ</span>
-                                        </button>
-                                    </form>
-                                    <form method="POST" action="{{ route('wishlist.store', $product) }}">
-                                        @csrf
-                                        <button type="submit" class="btn-wishlist-icon" title="Thêm vào yêu thích">
-                                            <i class="far fa-heart"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            @empty
-                <div class="col-12 text-center py-5 text-muted">
-                    Hiện chưa có sản phẩm mới nào được cập nhật.
-                </div>
-            @endforelse
-            <div class="col-lg-12 text-center mt-30">
-                <a href="{{ route('products.index') }}" class="theme-btn-1 btn btn-effect-1 text-uppercase font-weight-bold" style="border-radius: 8px; padding: 12px 30px;">
-                    Xem Thêm Các Sản Phẩm Khác <i class="fa-solid fa-arrow-right ml-2"></i>
-                </a>
-            </div>
-        </div>
-    </div>
-</div>
-<!-- PRODUCT AREA END -->
-
 <!-- CALL TO ACTION START -->
-<div class="ltn__call-to-action-area ltn__call-to-action-4 home-call-to-action bg-image pt-115 pb-120" data-bg="{{ asset('assets/clients/img/banner/5.jpg') }}">
+<div class="ltn__call-to-action-area ltn__call-to-action-4 home-call-to-action pt-115 pb-120">
         <div class="row">
             <div class="col-lg-12">
-                <div class="call-to-action-inner call-to-action-inner-4 text-center" style="background: rgba(15, 23, 42, 0.85); padding: 50px 30px; border-radius: 16px;">
+                <div class="call-to-action-inner call-to-action-inner-4 text-center">
                     <div class="section-title-area ltn__section-title-2">
                         <h6 class="section-subtitle ltn__secondary-color font-weight-bold text-warning">// TƯ VẤN TRANG THIẾT BỊ VÕ THUẬT MIỄN PHÍ //</h6>
                         <h1 class="section-title white-color mb-3" style="font-size: 38px;">HOTLINE: 0967.137.200</h1>
@@ -692,7 +617,7 @@
 <!-- CALL TO ACTION END -->
 
 <!-- FEATURE AREA START -->
-<div class="ltn__feature-area before-bg-bottom-2-- mb--30--- plr--5 my-5">
+<div class="ltn__feature-area before-bg-bottom-2-- mb--30--- plr--5 home-feature-area">
     <div class="container">
         <div class="row">
             <div class="col-lg-12">

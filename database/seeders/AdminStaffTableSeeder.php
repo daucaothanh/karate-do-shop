@@ -38,7 +38,7 @@ class AdminStaffTableSeeder extends Seeder
         ];
 
         foreach ($users as $user) {
-            \App\Models\User::updateOrCreate(
+            \App\Models\NguoiDung::updateOrCreate(
                 ['email' => $user['email']],
                 $user
             );

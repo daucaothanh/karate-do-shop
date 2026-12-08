@@ -10,16 +10,13 @@
             <div class="col-md-6">
                 <div class="ltn__form-box">
                     <h4 class="mb-4">Đặt lại mật khẩu</h4>
+                    @if (session('success'))
+                        <div class="alert alert-success" role="alert">{{ session('success') }}</div>
+                    @endif
                     <form action="{{ route('password.update') }}" method="POST" id="reset-password-form">
                         @csrf
                         <input type="hidden" name="token" value="{{ $token }}">
-
-                        <div class="form-group mb-3">
-                            <input type="email" name="email" class="form-control" placeholder="Email" required>
-                            @error('email')
-                                <small class="text-danger">{{ $message }}</small>
-                            @enderror
-                        </div>
+                        <input type="hidden" name="email" value="{{ old('email', $email ?? request('email')) }}">
 
                         <div class="form-group mb-3">
                             <input type="password" name="password" class="form-control" placeholder="Mật khẩu mới" required>

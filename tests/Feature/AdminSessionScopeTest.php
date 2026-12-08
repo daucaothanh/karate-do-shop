@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\User;
+use App\Models\NguoiDung;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Support\Facades\Auth;
@@ -33,12 +33,12 @@ class AdminSessionScopeTest extends TestCase
         (require database_path('migrations/tao_bang_ca_lam_va_cham_cong.php'))->up();
         DB::table('roles')->insert([['id' => 1, 'name' => 'admin'], ['id' => 2, 'name' => 'staff']]);
         foreach ([1, 2, 3] as $id) {
-            User::create(['name' => 'User '.$id, 'email' => "user{$id}@example.test", 'password' => Hash::make('password123'), 'status' => 'active', 'role_id' => $id === 1 ? 1 : 2]);
+            NguoiDung::create(['name' => 'NguoiDung '.$id, 'email' => "user{$id}@example.test", 'password' => Hash::make('password123'), 'status' => 'active', 'role_id' => $id === 1 ? 1 : 2]);
         }
         Route::middleware(['web', 'staff'])->get('/admin/session/{admin_session}/test-identity', function () {
             return response()->json(['id' => Auth::guard('admin')->id(), 'csrf' => csrf_token(), 'link' => route('admin.users.edit', 2)]);
         });
-        Route::middleware(['web', 'staff'])->get('/admin/session/{admin_session}/test-user/{user}', function (User $user) {
+        Route::middleware(['web', 'staff'])->get('/admin/session/{admin_session}/test-user/{user}', function (NguoiDung $user) {
             return response()->json(['id' => $user->id]);
         });
     }
@@ -74,7 +74,8 @@ class AdminSessionScopeTest extends TestCase
             $login = $this->visit('GET', '/admin/login')->headers->get('Location');
             $scopes[$id] = substr(parse_url($login, PHP_URL_PATH), 0, -strlen('/login'));
             $this->visit('GET', $login)->assertOk();
-            $this->visit('POST', $login, ['email' => "user{$id}@example.test", 'password' => 'password123', 'remember' => 'on'])->assertRedirect(url($scopes[$id]));
+            $destination = $id === 1 ? $scopes[$id] : $scopes[$id].'/orders';
+            $this->visit('POST', $login, ['email' => "user{$id}@example.test", 'password' => 'password123', 'remember' => 'on'])->assertRedirect(url($destination));
         }
         $tokens = [];
         foreach ($scopes as $id => $path) {

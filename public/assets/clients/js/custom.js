@@ -24,16 +24,22 @@ $(document).ready(function () {
 
         fetch(action, fetchOptions)
             .then(async response => {
-                const text = await response.text();
                 let payload = {};
 
-                try {
-                    payload = text ? JSON.parse(text) : {};
-                } catch (error) {
-                    payload = { message: text || 'Thao tác thành công.' };
+                if ((response.headers.get('content-type') || '').includes('application/json')) {
+                    payload = await response.json();
+                } else if (response.redirected) {
+                    window.location.assign(response.url);
+                    return;
+                } else {
+                    throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');
                 }
 
                 if (!response.ok) {
+                    if (payload.redirect) {
+                        window.location.assign(payload.redirect);
+                        return;
+                    }
                     throw new Error(payload.message || 'Có lỗi xảy ra.');
                 }
 
@@ -45,19 +51,35 @@ $(document).ready(function () {
                     });
                 }
 
+                const cartItems = Array.isArray(payload.cart_items) ? payload.cart_items : [];
+                const derivedCartCount = cartItems.reduce((sum, item) => sum + Number(item.quantity || 0), 0);
+
                 if (typeof payload.cart_count !== 'undefined') {
-                    $('#headerCartCountBadge, #headerCartCountBadgeHome, #mobileCartCountBadge').text(payload.cart_count);
+                    const cartCount = Array.isArray(payload.cart_items) ? derivedCartCount : Number(payload.cart_count || 0);
+                    $('#headerCartCountBadge, #headerCartCountBadgeHome, #mobileCartCountBadge').text(cartCount);
                     $('.ltn__utilize-menu-title').filter(function () {
                         return $(this).text().indexOf('Giỏ hàng của bạn') !== -1;
-                    }).text('Giỏ hàng của bạn (' + payload.cart_count + ')');
+                    }).text('Giỏ hàng của bạn (' + cartCount + ')');
                 }
 
-                if (payload.cart_items) {
-                    updateMiniCart(payload.cart_items, payload.cart_subtotal);
+                if (typeof payload.wishlist_count !== 'undefined') {
+                    const wishlistCount = Number(payload.wishlist_count);
+                    $('#headerWishlistCountBadge, #mobileWishlistCountBadge').text(wishlistCount);
+                }
+
+                if (Array.isArray(payload.cart_items)) {
+                    updateMiniCart(cartItems, payload.cart_subtotal || 0, payload);
+                } else if (typeof payload.cart_count !== 'undefined') {
+                    updateMiniCart([], payload.cart_subtotal || 0, payload);
                 }
 
                 if (payload.refresh) {
-                    window.location.reload();
+                    const refreshDelay = Number(payload.refresh_delay);
+                    if (Number.isFinite(refreshDelay) && refreshDelay > 0) {
+                        window.setTimeout(() => window.location.reload(), refreshDelay);
+                    } else {
+                        window.location.reload();
+                    }
                     return;
                 }
 
@@ -76,9 +98,37 @@ $(document).ready(function () {
             });
     });
 
-    function updateMiniCart(items, subtotal) {
-        const cartWrap = $('.ltn__utilize-menu-cart-wrap');
-        if (!cartWrap.length) return;
+    function updateMiniCart(items, subtotal, urls) {
+        const menu = $('.ltn__utilize-menu-inner');
+        const cartWrap = menu.find('.ltn__utilize-menu-cart-wrap');
+        const footer = '<div id="miniCartSummary" class="d-flex justify-content-between font-weight-bold mb-3" style="font-size: 15px;">'
+            + '<span>Tổng tạm tính:</span>'
+            + '<span id="miniCartSubtotal" class="text-danger"></span>'
+            + '</div>'
+            + '<div id="miniCartActions" class="btn-wrapper">'
+            + '<a href="' + escapeHtml(urls.cart_url) + '" class="theme-btn-1 btn btn-effect-1 d-block text-center mb-2">Xem giỏ hàng</a>'
+            + '<a href="' + escapeHtml(urls.checkout_url) + '" class="theme-btn-2 btn btn-effect-2 d-block text-center">Tiến hành thanh toán</a>'
+            + '</div>';
+        const emptyState = '<div class="text-center py-4 text-muted">'
+            + '<i class="fa fa-shopping-cart fa-3x mb-2 d-block text-muted"></i>'
+            + '<p class="mb-3">Giỏ hàng của bạn đang trống.</p>'
+            + '<a href="' + escapeHtml(urls.products_url) + '" class="theme-btn-1 btn btn-effect-1 btn-sm">Mua sắm ngay</a>'
+            + '</div>';
+
+        menu.find('.text-center.py-4.text-muted').remove();
+
+        if (!Array.isArray(items) || items.length === 0) {
+            if (cartWrap.length) {
+                cartWrap.remove();
+            }
+            menu.find('#miniCartSummary, #miniCartActions').remove();
+            menu.append(emptyState);
+            return;
+        }
+
+        if (!cartWrap.length) {
+            menu.find('.ltn__utilize-menu-head').after('<div class="ltn__utilize-menu-cart-wrap" style="max-height: 380px; overflow-y: auto; margin-bottom: 20px;"></div>');
+        }
 
         const html = items.map(function (item) {
             const options = [item.color ? '<span class="text-danger">Màu: ' + escapeHtml(item.color) + '</span>' : '', item.size ? '<span>Size: ' + escapeHtml(item.size) + '</span>' : ''].filter(Boolean).join(' | ');
@@ -93,8 +143,10 @@ $(document).ready(function () {
                 + '</div></div>';
         }).join('');
 
-        cartWrap.html(html);
-        $('#miniCartSubtotal').text(Number(subtotal).toLocaleString('vi-VN') + ' ₫');
+        menu.find('.ltn__utilize-menu-cart-wrap').html(html);
+        menu.find('#miniCartSummary, #miniCartActions').remove();
+        menu.append(footer);
+        menu.find('#miniCartSubtotal').text(Number(subtotal).toLocaleString('vi-VN') + ' ₫');
     }
 
     function escapeHtml(value) {

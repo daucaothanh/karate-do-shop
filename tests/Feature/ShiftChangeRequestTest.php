@@ -2,8 +2,8 @@
 
 namespace Tests\Feature;
 
-use App\Models\ShiftChangeRequest;
-use App\Models\User;
+use App\Models\YeuCauDoiCa;
+use App\Models\NguoiDung;
 use Carbon\Carbon;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
@@ -39,15 +39,15 @@ class ShiftChangeRequestTest extends TestCase
             ['id' => 1, 'name' => 'admin'],
             ['id' => 2, 'name' => 'staff'],
         ]);
-        User::create(['name' => 'Admin', 'email' => 'admin@example.test', 'status' => 'active', 'role_id' => 1]);
-        User::create(['name' => 'Staff', 'email' => 'staff@example.test', 'status' => 'active', 'role_id' => 2, 'default_shift_id' => 1]);
+        NguoiDung::create(['name' => 'Admin', 'email' => 'admin@example.test', 'status' => 'active', 'role_id' => 1]);
+        NguoiDung::create(['name' => 'Staff', 'email' => 'staff@example.test', 'status' => 'active', 'role_id' => 2, 'default_shift_id' => 1]);
     }
 
     public function test_staff_can_request_and_admin_can_approve_a_future_shift_change()
     {
         Carbon::setTestNow('2026-09-21 10:00:00');
-        $staff = User::find(2);
-        $admin = User::find(1);
+        $staff = NguoiDung::find(2);
+        $admin = NguoiDung::find(1);
 
         $this->actingAs($staff, 'admin')
             ->post(route('admin.shifts.change-requests.store'), [
@@ -57,7 +57,8 @@ class ShiftChangeRequestTest extends TestCase
             ])
             ->assertSessionHas('success');
 
-        $changeRequest = ShiftChangeRequest::firstOrFail();
+        $changeRequest = YeuCauDoiCa::firstOrFail();
+        $this->assertSame('2026-09-21 10:00:00', $changeRequest->created_at->format('Y-m-d H:i:s'));
         $this->assertDatabaseHas('notifications', [
             'user_id' => $admin->id,
             'type' => 'shift_change_request',

@@ -4,8 +4,8 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
-use App\Models\User;
-use App\Models\WorkShift;
+use App\Models\NguoiDung;
+use App\Models\CaLamViec;
 
 class StaffShiftSeeder extends Seeder
 {
@@ -17,9 +17,9 @@ class StaffShiftSeeder extends Seeder
     public function run()
     {
         // Đảm bảo 3 ca làm việc mặc định tồn tại
-        $sang = WorkShift::where('name', 'like', '%Sáng%')->first();
-        $chieu = WorkShift::where('name', 'like', '%Chiều%')->first();
-        $toi = WorkShift::where('name', 'like', '%Tối%')->first();
+        $sang = CaLamViec::where('name', 'like', '%Sáng%')->first();
+        $chieu = CaLamViec::where('name', 'like', '%Chiều%')->first();
+        $toi = CaLamViec::where('name', 'like', '%Tối%')->first();
 
         $staffAccounts = [
             [
@@ -55,14 +55,14 @@ class StaffShiftSeeder extends Seeder
         ];
 
         foreach ($staffAccounts as $acc) {
-            User::updateOrCreate(
+            NguoiDung::updateOrCreate(
                 ['email' => $acc['email']],
                 $acc
             );
         }
 
         // Cập nhật tài khoản staff cũ (nếu có) vào Ca Sáng
-        $existingStaff = User::where('email', 'staff@gmail.com')->first();
+        $existingStaff = NguoiDung::where('email', 'staff@gmail.com')->first();
         if ($existingStaff && !$existingStaff->default_shift_id) {
             $existingStaff->update(['default_shift_id' => $sang ? $sang->id : 1]);
         }

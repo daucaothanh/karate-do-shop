@@ -9,7 +9,7 @@
     </div>
     <div class="title_right text-right">
         <a href="{{ route('admin.reports.export.sales', request()->query()) }}" class="btn btn-outline-success font-weight-bold mr-1">
-            <i class="fa-solid fa-file-excel mr-1"></i> Xuất Excel / CSV
+            <i class="fa-solid fa-file-excel mr-1"></i> Xuất file Excel
         </a>
         <button onclick="window.print()" class="btn btn-outline-dark font-weight-bold">
             <i class="fa-solid fa-print mr-1"></i> In báo cáo
@@ -18,6 +18,17 @@
 </div>
 
 <div class="clearfix"></div>
+
+@php
+    $reportDetailsUrl = route('admin.reports.index', request()->except('payment_type')) . '#order-details';
+    $orderStatusLabels = [
+        'pending' => 'Chờ xử lý',
+        'processing' => 'Đang xử lý',
+        'shipping' => 'Đang giao hàng',
+        'completed' => 'Hoàn thành',
+        'cancelled' => 'Đã hủy',
+    ];
+@endphp
 
 <!-- Date Filter Panel -->
 <div class="x_panel">
@@ -31,24 +42,35 @@
                 <label class="font-weight-500">Đến ngày:</label>
                 <input type="date" name="to_date" class="form-control" value="{{ $toDate }}">
             </div>
-            <div class="col-md-3 col-sm-6 form-group">
-                <label class="font-weight-500">Nhân viên:</label>
-                <select name="staff_id" class="form-control">
-                    <option value="">Tất cả nhân viên</option>
-                    @foreach($staffMembers as $staff)
-                        <option value="{{ $staff->id }}" @selected(request('staff_id') == $staff->id)>{{ $staff->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-3 col-sm-6 form-group">
-                <label class="font-weight-500">Ca làm việc:</label>
-                <select name="shift_id" class="form-control">
-                    <option value="">Tất cả ca</option>
-                    @foreach($shifts as $shift)
-                        <option value="{{ $shift->id }}" @selected(request('shift_id') == $shift->id)>{{ $shift->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if($isAdmin)
+                <div class="col-md-3 col-sm-6 form-group">
+                    <label class="font-weight-500">Nhân viên:</label>
+                    <select name="staff_id" class="form-control">
+                        <option value="">Tất cả nhân viên</option>
+                        @foreach($staffMembers as $staff)
+                            <option value="{{ $staff->id }}" @selected(request('staff_id') == $staff->id)>{{ $staff->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-3 col-sm-6 form-group">
+                    <label class="font-weight-500">Ca làm việc:</label>
+                    <select name="shift_id" class="form-control">
+                        <option value="">Tất cả ca</option>
+                        @foreach($shifts as $shift)
+                            <option value="{{ $shift->id }}" @selected(request('shift_id') == $shift->id)>{{ $shift->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @else
+                <div class="col-md-3 col-sm-6 form-group">
+                    <label class="font-weight-500">Tài khoản nhân viên:</label>
+                    <input type="text" class="form-control" value="{{ auth()->user()->name }}" readonly>
+                </div>
+                <div class="col-md-3 col-sm-6 form-group">
+                    <label class="font-weight-500">Ca được phân công:</label>
+                    <input type="text" class="form-control" value="{{ $shifts->first()->name ?? 'Chưa được phân ca' }}" readonly>
+                </div>
+            @endif
             <div class="col-md-12 col-sm-12 form-group">
                 <button type="submit" class="btn btn-karate btn-block font-weight-bold">
                     <i class="fa-solid fa-chart-simple mr-1"></i> XEM BÁO CÁO THEO CA / NHÂN VIÊN
@@ -58,32 +80,39 @@
     </div>
 </div>
 
+@if(!$isAdmin)
+    <div class="alert alert-info">
+        Báo cáo được giới hạn theo tài khoản <strong>{{ auth()->user()->name }}</strong>
+        và ca làm việc được phân công. Các bộ lọc của quản trị viên không áp dụng cho tài khoản nhân viên.
+    </div>
+@endif
+
 <!-- Summary KPI Row -->
 <div class="row tile_count">
     <div class="col-md-4 col-sm-6">
-        <div class="kpi-card kpi-green">
+        <a href="{{ $reportDetailsUrl }}" class="kpi-card kpi-green d-block" title="Bấm để xem danh sách đơn trong kỳ" style="color: inherit; text-decoration: none; cursor: pointer;">
             <div class="kpi-icon"><i class="fa-solid fa-sack-dollar"></i></div>
             <div class="kpi-content">
                 <div class="kpi-title">DOANH THU TRONG KỲ</div>
                 <div class="kpi-value">{{ number_format($totalRevenuePeriod, 0, ',', '.') }} <small style="font-size: 14px;">₫</small></div>
                 <div class="kpi-desc text-muted">Từ {{ \Carbon\Carbon::parse($fromDate)->format('d/m/Y') }} đến {{ \Carbon\Carbon::parse($toDate)->format('d/m/Y') }}</div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-md-4 col-sm-6">
-        <div class="kpi-card kpi-blue">
+        <a href="{{ $reportDetailsUrl }}" class="kpi-card kpi-blue d-block" title="Bấm để xem danh sách đơn trong kỳ" style="color: inherit; text-decoration: none; cursor: pointer;">
             <div class="kpi-icon"><i class="fa-solid fa-cart-shopping"></i></div>
             <div class="kpi-content">
                 <div class="kpi-title">TỔNG SỐ ĐƠN HÀNG</div>
                 <div class="kpi-value">{{ $totalOrdersPeriod }} <small style="font-size: 14px;">đơn</small></div>
                 <div class="kpi-desc text-muted">Các đơn phát sinh trong kỳ</div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-md-4 col-sm-12">
-        <div class="kpi-card kpi-orange">
+        <a href="{{ $reportDetailsUrl }}" class="kpi-card kpi-orange d-block" title="Bấm để xem danh sách đơn trong kỳ" style="color: inherit; text-decoration: none; cursor: pointer;">
             <div class="kpi-icon"><i class="fa-solid fa-calculator"></i></div>
             <div class="kpi-content">
                 <div class="kpi-title">GIÁ TRỊ TRUNG BÌNH / ĐƠN</div>
@@ -92,32 +121,32 @@
                 </div>
                 <div class="kpi-desc text-muted">Hiệu quả đơn hàng</div>
             </div>
-        </div>
+        </a>
     </div>
 </div>
 
 <!-- Payment Method Summary -->
 <div class="row">
     <div class="col-md-6 col-sm-12">
-        <div class="kpi-card kpi-green">
+        <a href="{{ route('admin.reports.index', array_merge(request()->except('payment_type'), ['payment_type' => 'cash'])) }}#order-details" class="kpi-card kpi-green d-block" title="Bấm để xem các đơn tiền mặt/COD" style="color: inherit; text-decoration: none; cursor: pointer;">
             <div class="kpi-icon"><i class="fa-solid fa-money-bill-wave"></i></div>
             <div class="kpi-content">
                 <div class="kpi-title">TỔNG TIỀN MẶT</div>
                 <div class="kpi-value">{{ number_format($cashRevenuePeriod, 0, ',', '.') }} <small style="font-size: 14px;">₫</small></div>
                 <div class="kpi-desc text-muted">Các đơn COD / tiền mặt trong kỳ</div>
             </div>
-        </div>
+        </a>
     </div>
 
     <div class="col-md-6 col-sm-12">
-        <div class="kpi-card kpi-blue">
+        <a href="{{ route('admin.reports.index', array_merge(request()->except('payment_type'), ['payment_type' => 'banking'])) }}#order-details" class="kpi-card kpi-blue d-block" title="Bấm để xem các đơn chuyển khoản" style="color: inherit; text-decoration: none; cursor: pointer;">
             <div class="kpi-icon"><i class="fa-solid fa-building-columns"></i></div>
             <div class="kpi-content">
                 <div class="kpi-title">TỔNG TIỀN CHUYỂN KHOẢN</div>
                 <div class="kpi-value">{{ number_format($bankingRevenuePeriod, 0, ',', '.') }} <small style="font-size: 14px;">₫</small></div>
                 <div class="kpi-desc text-muted">Các đơn chuyển khoản trong kỳ</div>
             </div>
-        </div>
+        </a>
     </div>
 </div>
 
@@ -163,7 +192,13 @@
                     <tbody>
                         @forelse($shiftReports as $sr)
                         <tr>
-                            <td class="font-weight-bold text-dark">{{ $sr->shift_name }}</td>
+                            <td class="font-weight-bold text-dark">
+                                @if($sr->shift_id)
+                                    <a href="{{ route('admin.reports.index', array_merge(request()->except(['staff_id', 'payment_type']), ['shift_id' => $sr->shift_id])) }}#order-details">{{ $sr->shift_name }}</a>
+                                @else
+                                    {{ $sr->shift_name }}
+                                @endif
+                            </td>
                             <td class="text-center font-weight-bold text-primary">{{ $sr->total_orders }} đơn</td>
                             <td class="text-right font-weight-bold text-danger">{{ number_format($sr->total_revenue, 0, ',', '.') }} ₫</td>
                             <td class="text-right font-weight-bold text-success">{{ number_format($sr->cash_revenue, 0, ',', '.') }} ₫</td>
@@ -200,7 +235,9 @@
                         @forelse($staffPerformances as $sp)
                         <tr>
                             <td>
-                                <strong>{{ $sp->name }}</strong>
+                                <a href="{{ route('admin.reports.index', array_merge(request()->except(['shift_id', 'payment_type']), ['staff_id' => $sp->id])) }}#order-details">
+                                    <strong>{{ $sp->name }}</strong>
+                                </a>
                                 <div class="small text-muted">{{ $sp->role->name ?? '' }}</div>
                             </td>
                             <td class="text-center font-weight-bold text-primary">{{ $sp->total_orders_handled }} đơn</td>
@@ -210,6 +247,52 @@
                         <tr>
                             <td colspan="3" class="text-center text-muted py-3">Chưa có dữ liệu nhân viên.</td>
                         </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row" id="order-details">
+    <div class="col-12">
+        <div class="x_panel">
+            <div class="x_title">
+                <h2><i class="fa-solid fa-receipt mr-1"></i> Chi tiết đơn hàng trong kỳ ({{ $orderDetails->count() }} đơn)</h2>
+                @if($paymentType)
+                    <a href="{{ $reportDetailsUrl }}" class="btn btn-sm btn-outline-secondary pull-right">Bỏ lọc thanh toán</a>
+                @endif
+                <div class="clearfix"></div>
+            </div>
+            <div class="x_content table-responsive">
+                <table class="table table-custom table-hover">
+                    <thead>
+                        <tr>
+                            <th>Mã đơn</th>
+                            <th>Ngày đặt</th>
+                            <th>Nhân viên xử lý</th>
+                            <th>Ca làm việc</th>
+                            <th>Thanh toán</th>
+                            <th class="text-right">Số tiền</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($orderDetails as $order)
+                            <tr>
+                                <td><a href="{{ route('admin.orders.show', $order->id) }}" class="font-weight-bold">#{{ $order->id }}</a></td>
+                                <td>{{ $order->created_at->format('d/m/Y H:i') }}</td>
+                                <td>{{ $order->handledByStaff->name ?? 'Chưa ghi nhận' }}</td>
+                                <td>{{ $order->shift_name ?? 'Chưa gán' }}</td>
+                                <td>{{ $order->payment->payment_method ?? 'COD' }}</td>
+                                <td class="text-right font-weight-bold">{{ number_format($order->payment->amount ?? $order->total_price, 0, ',', '.') }} ₫</td>
+                                <td>{{ $orderStatusLabels[$order->status] ?? $order->status }}</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-4">Không có đơn hàng phù hợp với bộ lọc hiện tại.</td>
+                            </tr>
                         @endforelse
                     </tbody>
                 </table>

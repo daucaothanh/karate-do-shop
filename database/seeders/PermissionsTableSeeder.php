@@ -23,7 +23,7 @@ class PermissionsTableSeeder extends Seeder
         ];
 
         foreach ($permissions as $permission) {
-            \App\Models\Permission::firstOrCreate(['name' => $permission]);
+            \App\Models\QuyenHan::firstOrCreate(['name' => $permission]);
         }
     }
 }

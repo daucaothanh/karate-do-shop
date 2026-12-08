@@ -1,11 +1,11 @@
 @php
-    $navCartCount = auth()->check() ? auth()->user()->cartItems()->sum('quantity') : (session('cart') ? count(session('cart')) : 0);
-    $navWishlistCount = auth()->check() ? \App\Models\wishlist::where('user_id', auth()->id())->count() : 0;
+    $navCartItems = auth()->check() ? auth()->user()->cartItems()->with('product.images')->get()->filter(fn ($ci) => $ci->product && $ci->quantity > 0) : collect();
+    $navCartCount = auth()->check() ? $navCartItems->sum('quantity') : (session('cart') ? count(session('cart')) : 0);
+    $navWishlistCount = auth()->check() ? \App\Models\DanhSachYeuThich::where('user_id', auth()->id())->count() : 0;
     $navOrdersCount = auth()->check() ? auth()->user()->orders()->count() : 0;
-    $navCartItems = auth()->check() ? auth()->user()->cartItems()->with('product')->get() : collect();
     $navCartSubtotal = $navCartItems->sum(fn ($ci) => $ci->quantity * ($ci->product->price ?? 0));
-    $navNotifications = auth()->check() ? \App\Models\Notification::where('user_id', auth()->id())->latest()->take(5)->get() : collect();
-    $navUnreadNotifCount = auth()->check() ? \App\Models\Notification::where('user_id', auth()->id())->where('is_read', 0)->count() : 0;
+    $navNotifications = auth()->check() ? \App\Models\ThongBao::where('user_id', auth()->id())->latest()->take(5)->get() : collect();
+    $navUnreadNotifCount = auth()->check() ? \App\Models\ThongBao::where('user_id', auth()->id())->where('is_read', 0)->count() : 0;
 @endphp
 
 <!-- HEADER AREA START (header-5) -->
@@ -115,7 +115,7 @@
                                         @endif
                                         <li><a href="{{ route('account') }}"><i class="fas fa-user mr-1"></i> Tài khoản: {{ auth()->user()->name }}</a></li>
                                         <li><a href="{{ route('orders.index') }}" style="color: #d32f2f; font-weight: 600;"><i class="fas fa-box-open mr-1"></i> Sản phẩm đã mua ({{ $navOrdersCount }})</a></li>
-                                        <li><a href="{{ route('wishlist.index') }}"><i class="fas fa-heart mr-1"></i> Yêu thích ({{ $navWishlistCount }})</a></li>
+                                        <li><a href="{{ route('wishlist.index') }}"><i class="fas fa-heart mr-1"></i> Yêu thích (<span id="headerWishlistCountBadge">{{ $navWishlistCount }}</span>)</a></li>
                                         <li><a href="{{ route('logout.get') }}"><i class="fas fa-sign-out-alt mr-1"></i> Đăng xuất</a></li>
                                     @endguest
                                 </ul>

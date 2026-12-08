@@ -4,12 +4,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Default Mailer
+    | Trình gửi thư mặc định
     |--------------------------------------------------------------------------
     |
-    | This option controls the default mailer that is used to send any email
-    | messages sent by your application. Alternative mailers may be setup
-    | and used as needed; however, this mailer will be used by default.
+    | Tùy chọn này xác định trình gửi thư mặc định dùng để gửi email từ ứng dụng.
+    | Bạn có thể cấu hình và sử dụng các trình gửi thư khác khi cần,
+    | nhưng trình gửi thư này sẽ được dùng mặc định.
     |
     */
 
@@ -17,19 +17,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Mailer Configurations
+    | Cấu hình trình gửi thư
     |--------------------------------------------------------------------------
     |
-    | Here you may configure all of the mailers used by your application plus
-    | their respective settings. Several examples have been configured for
-    | you and you are free to add your own as your application requires.
+    | Tại đây, bạn có thể cấu hình các trình gửi thư mà ứng dụng sử dụng
+    | cùng với các thiết lập tương ứng. Một số cấu hình mẫu đã được chuẩn bị;
+    | bạn có thể bổ sung cấu hình khác tùy theo nhu cầu của ứng dụng.
     |
-    | Laravel supports a variety of mail "transport" drivers to be used while
-    | sending an e-mail. You will specify which one you are using for your
-    | mailers below. You are free to add additional mailers as required.
+    | Laravel hỗ trợ nhiều trình vận chuyển thư để gửi email.
+    | Hãy chỉ định trình vận chuyển sẽ dùng cho từng cấu hình bên dưới.
+    | Bạn có thể bổ sung trình gửi thư khác khi cần.
     |
-    | Supported: "smtp", "sendmail", "mailgun", "ses",
-    |            "postmark", "log", "array", "failover"
+    | Các trình vận chuyển được hỗ trợ: "smtp", "sendmail", "mailgun", "ses",
+    |                                 "postmark", "log", "array", "failover"
     |
     */
 
@@ -82,12 +82,12 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Global "From" Address
+    | Địa chỉ người gửi mặc định
     |--------------------------------------------------------------------------
     |
-    | You may wish for all e-mails sent by your application to be sent from
-    | the same address. Here, you may specify a name and address that is
-    | used globally for all e-mails that are sent by your application.
+    | Bạn có thể đặt cùng một địa chỉ gửi cho tất cả email của ứng dụng.
+    | Tại đây, hãy khai báo tên và địa chỉ sẽ được dùng làm người gửi
+    | cho toàn bộ email được gửi từ ứng dụng.
     |
     */
 
@@ -96,14 +96,16 @@ return [
         'name' => env('MAIL_FROM_NAME', 'Example'),
     ],
 
+    'admin_notification_address' => env('ADMIN_NOTIFICATION_EMAIL', 'thanh_2251220276@dau.edu.vn'),
+
     /*
     |--------------------------------------------------------------------------
-    | Markdown Mail Settings
+    | Cài đặt email Markdown
     |--------------------------------------------------------------------------
     |
-    | If you are using Markdown based email rendering, you may configure your
-    | theme and component paths here, allowing you to customize the design
-    | of the emails. Or, you may simply stick with the Laravel defaults!
+    | Nếu sử dụng Markdown để tạo nội dung email, bạn có thể cấu hình giao diện
+    | và đường dẫn thành phần tại đây để tùy chỉnh thiết kế email.
+    | Hoặc bạn có thể giữ nguyên các thiết lập mặc định của Laravel.
     |
     */
 

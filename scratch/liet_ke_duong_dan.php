@@ -4,6 +4,6 @@ $app = require_once __DIR__ . '/../bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 
-foreach (App\Models\Product::all() as $p) {
+foreach (App\Models\SanPham::all() as $p) {
     echo "ID: {$p->id} | Slug: {$p->slug} | Colors: {$p->colors} | Sizes: {$p->sizes}\n";
 }

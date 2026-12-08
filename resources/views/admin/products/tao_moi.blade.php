@@ -80,16 +80,16 @@
                     </div>
 
                     <div class="card p-3 mb-3 border border-danger" style="background: #fffafa; border-radius: 8px;">
-                        <label class="font-weight-bold text-danger mb-2"><i class="fa-solid fa-ruler-combined mr-1"></i> Tồn kho theo size S / M / L / XL</label>
+                        <label class="font-weight-bold text-danger mb-2"><i class="fa-solid fa-ruler-combined mr-1"></i> Tồn kho theo size S / M / L / XL / 2XL / 3XL / 4XL / 5XL</label>
                         <div class="row">
-                            @foreach(['S', 'M', 'L', 'XL'] as $size)
+                            @foreach(['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'] as $size)
                                 <div class="col-6 col-md-3 form-group mb-2">
                                     <label class="small font-weight-bold">Size {{ $size }}</label>
                                     <input type="number" name="size_stocks[{{ $size }}]" class="form-control size-stock-input" min="0" value="{{ old('size_stocks.' . $size, 0) }}">
                                 </div>
                             @endforeach
                         </div>
-                        <small class="text-muted">Tổng tồn kho sẽ tự động bằng tổng số lượng của bốn size trên.</small>
+                        <small class="text-muted">Tổng tồn kho sẽ tự động bằng tổng số lượng của các size trên.</small>
                     </div>
 
                     <!-- Colors & Sizes Attributes Card -->
@@ -123,7 +123,7 @@
                             <label class="font-weight-bold">
                                 <i class="fa-solid fa-ruler-combined mr-1 text-success"></i> Kích cỡ / Size (Phân cách bằng dấu phẩy):
                             </label>
-                            <input type="text" id="product_sizes_input" name="sizes" class="form-control font-weight-bold" value="{{ old('sizes', 'S, M, L, XL') }}" placeholder="Ví dụ: S, M, L, XL hoặc Số 3, Số 4, Số 5 hoặc 240cm, 260cm">
+                            <input type="text" id="product_sizes_input" name="sizes" class="form-control font-weight-bold" value="{{ old('sizes', 'M, L, XL, 2XL') }}" placeholder="Ví dụ: M, L, XL, 2XL hoặc Số 0, Số 1, Số 2 hoặc 240cm, 260cm">
                             <div class="mt-2">
                                 <small class="text-muted mr-2">Gợi ý nhanh:</small>
                                 <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2 mr-1" onclick="setSizesPreset('S, M, L, XL')">Găng/Giáp (S, M, L, XL)</button>

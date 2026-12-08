@@ -26,73 +26,12 @@
         margin-left: 40px;
     }
 
-    .about-hero-slider {
-        position: relative;
+    .about-team-photo {
+        display: block;
         width: 100%;
-        min-height: 420px;
+        height: auto;
         border-radius: 24px;
-        overflow: hidden;
         box-shadow: 0 30px 60px rgba(15, 23, 42, 0.12);
-        background: linear-gradient(135deg, #cfe3ff 0%, #f2f8ff 100%);
-    }
-
-    .about-slide {
-        display: none;
-        width: 100%;
-        height: 100%;
-        min-height: 420px;
-    }
-
-    .about-slide.active {
-        display: block;
-    }
-
-    .about-slide img {
-        display: block;
-        width: 100%;
-        height: 420px;
-        object-fit: cover;
-    }
-
-    .about-slider-btn {
-        position: absolute;
-        top: 50%;
-        transform: translateY(-50%);
-        width: 42px;
-        height: 42px;
-        border: 0;
-        border-radius: 50%;
-        background: rgba(255, 255, 255, 0.78);
-        color: #111827;
-        font-size: 20px;
-        font-weight: 700;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        z-index: 2;
-        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.08);
-    }
-
-    .about-slider-btn:hover {
-        background: #fff;
-    }
-
-    .about-slider-btn.prev {
-        left: 16px;
-    }
-
-    .about-slider-btn.next {
-        right: 16px;
-    }
-
-    @media (max-width: 767px) {
-        .about-hero-slider,
-        .about-slide,
-        .about-slide img {
-            min-height: 260px;
-            height: 260px;
-        }
     }
 </style>
 @endpush
@@ -102,19 +41,7 @@
             <div class="container">
                 <div class="row">
                     <div class="col-lg-6 align-self-center">
-                        <div class="about-hero-slider" aria-label="Slider ảnh giới thiệu Karate-Do">
-                            <button type="button" class="about-slider-btn prev" aria-label="Ảnh trước">&#8249;</button>
-                            <div class="about-slide active" data-about-slide>
-                                <img src="{{ asset('assets/clients/img/team/10.jpg') }}" alt="Đội ngũ Karate-Do của karate_do.shop">
-                            </div>
-                            <div class="about-slide" data-about-slide>
-                                <img src="{{ asset('assets/clients/img/team/9.jpg') }}" alt="Lớp luyện tập Karate-Do">
-                            </div>
-                            <div class="about-slide" data-about-slide>
-                                <img src="{{ asset('assets/clients/img/karate/vo-phuc-rikaido.png') }}" alt="Võ phục Karate-Do chính hãng">
-                            </div>
-                            <button type="button" class="about-slider-btn next" aria-label="Ảnh sau">&#8250;</button>
-                        </div>
+                        <img class="about-team-photo" src="{{ asset('assets/clients/img/team/about-karate-do.png') }}" alt="Đội ngũ Karate-Do của karate_do.shop">
                     </div>
                     <div class="col-lg-6 align-self-center">
                         <div class="about-us-info-wrap">
@@ -130,9 +57,6 @@
                                 <div class="author-name-designation  align-self-center">
                                     <h4 class="mb-0">Đậu Cao Thanh</h4>
                                     <small>/ Người đại diện karate_do.shop</small>
-                                </div>
-                                <div class="author-sign">
-                                    <img src="{{ asset('assets/clients/img/icons/icon-img/thanh.png') }}" alt="#">
                                 </div>
                             </div>
                         </div>
@@ -239,45 +163,4 @@
         </div>
         <!-- TEAM AREA END -->
    
-@push('scripts')
-<script>
-    document.addEventListener('DOMContentLoaded', function () {
-        const slides = Array.from(document.querySelectorAll('[data-about-slide]'));
-        const prevButton = document.querySelector('.about-slider-btn.prev');
-        const nextButton = document.querySelector('.about-slider-btn.next');
-
-        if (!slides.length) return;
-
-        let currentIndex = 0;
-        let autoSlideTimer = null;
-
-        function showSlide(index) {
-            currentIndex = (index + slides.length) % slides.length;
-            slides.forEach((slide, slideIndex) => {
-                slide.classList.toggle('active', slideIndex === currentIndex);
-            });
-        }
-
-        function startAutoSlide() {
-            clearInterval(autoSlideTimer);
-            autoSlideTimer = setInterval(() => {
-                showSlide(currentIndex + 1);
-            }, 3000);
-        }
-
-        prevButton?.addEventListener('click', function () {
-            showSlide(currentIndex - 1);
-            startAutoSlide();
-        });
-
-        nextButton?.addEventListener('click', function () {
-            showSlide(currentIndex + 1);
-            startAutoSlide();
-        });
-
-        startAutoSlide();
-    });
-</script>
-@endpush
-
 @endsection

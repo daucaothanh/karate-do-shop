@@ -5,9 +5,9 @@ $app = require_once __DIR__ . '/../bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 
-use App\Models\Category;
-use App\Models\Product;
-use App\Models\ProductImage;
+use App\Models\DanhMuc;
+use App\Models\SanPham;
+use App\Models\HinhAnhSanPham;
 
 echo "=== 1. Chuẩn bị thư mục Karate & Copy ảnh chuẩn ===\n";
 
@@ -84,12 +84,12 @@ $categories = [
 
 $catMap = [];
 foreach ($categories as $catData) {
-    $c = Category::updateOrCreate(
+    $c = DanhMuc::updateOrCreate(
         ['slug' => $catData['slug']],
         $catData
     );
     $catMap[$catData['slug']] = $c->id;
-    echo "Category: [{$c->name}] (ID: {$c->id}) -> {$c->image}\n";
+    echo "DanhMuc: [{$c->name}] (ID: {$c->id}) -> {$c->image}\n";
 }
 
 echo "\n=== 3. Cập nhật Sản phẩm chuẩn Karate trong Database ===\n";
@@ -294,27 +294,27 @@ $productsData = [
 ];
 
 // Delete old template products with invalid images
-Product::whereNotIn('slug', array_column($productsData, 'slug'))->delete();
+SanPham::whereNotIn('slug', array_column($productsData, 'slug'))->delete();
 
 foreach ($productsData as $pData) {
     $gallery = $pData['gallery'];
     unset($pData['gallery']);
 
-    $prod = Product::updateOrCreate(
+    $prod = SanPham::updateOrCreate(
         ['slug' => $pData['slug']],
         $pData
     );
 
     // Update gallery
-    ProductImage::where('product_id', $prod->id)->delete();
+    HinhAnhSanPham::where('product_id', $prod->id)->delete();
     foreach ($gallery as $gImg) {
-        ProductImage::create([
+        HinhAnhSanPham::create([
             'product_id' => $prod->id,
             'image' => $gImg
         ]);
     }
 
-    echo "Saved Product: [{$prod->name}]\n";
+    echo "Saved SanPham: [{$prod->name}]\n";
 }
 
 echo "\n=== 4. Xóa triệt để các file ảnh rau củ / hoa quả / nông sản không liên quan ===\n";

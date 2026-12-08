@@ -76,18 +76,23 @@
                 <!-- Banner Thông báo Đơn hàng theo ca trực cho Nhân viên -->
                 @php
                     $bannerUser = auth()->user();
-                    $bannerShift = $bannerUser ? $bannerUser->defaultShift : null;
+                    $bannerShiftId = $bannerUser && !$bannerUser->isAdmin() ? $bannerUser->assignedShiftIdForDate() : null;
+                    $bannerShift = $bannerShiftId ? \App\Models\CaLamViec::find($bannerShiftId) : null;
                     $bannerPendingCount = 0;
                     if($bannerUser && $bannerUser->isStaff() && !$bannerUser->isAdmin()) {
                         try {
-                            $bannerQuery = \App\Models\Order::where('status', 'pending');
-                            if ($bannerUser->default_shift_id) {
-                                $bannerQuery->where(function($q) use ($bannerUser, $bannerShift) {
-                                    $q->where('shift_id', $bannerUser->default_shift_id);
+                            $bannerQuery = \App\Models\DonHang::where('status', 'pending');
+                            if ($bannerShiftId) {
+                                $bannerQuery->where(function($q) use ($bannerShiftId, $bannerShift) {
+                                    $q->where('shift_id', $bannerShiftId);
                                     if ($bannerShift) {
-                                        $q->orWhere('shift_name', 'like', '%' . $bannerShift->name . '%');
+                                        $q->orWhere(function ($legacyQuery) use ($bannerShift) {
+                                            $legacyQuery->whereNull('shift_id')->where('shift_name', $bannerShift->name);
+                                        });
                                     }
                                 });
+                            } else {
+                                $bannerQuery->whereRaw('1 = 0');
                             }
                             $bannerPendingCount = $bannerQuery->count();
                         } catch (\Exception $e) {}
@@ -136,7 +141,7 @@
                     $pendingShiftChangeRequests = collect();
                     if ($bannerUser && $bannerUser->isAdmin()) {
                         try {
-                            $pendingShiftChangeRequests = \App\Models\ShiftChangeRequest::with(['user', 'requestedShift'])
+                            $pendingShiftChangeRequests = \App\Models\YeuCauDoiCa::with(['user', 'requestedShift'])
                                 ->where('status', 'pending')
                                 ->orderBy('work_date')
                                 ->latest()
@@ -196,6 +201,7 @@
     <script>
         (function() {
             let lastNotifCount = {{ $bannerPendingCount ?? 0 }};
+            let lastActionNotifId = 0;
             let firstLoad = true;
 
             function playShiftOrderChime() {
@@ -259,6 +265,24 @@
                                     timerProgressBar: true
                                 });
                             }
+                        }
+
+                        const latestAction = res.actions && res.actions.length ? res.actions[0] : null;
+                        if (!firstLoad && latestAction && latestAction.id > lastActionNotifId && window.Swal) {
+                            playShiftOrderChime();
+                            Swal.fire({
+                                toast: true,
+                                position: 'top-end',
+                                icon: 'warning',
+                                title: latestAction.message,
+                                html: `<a href="${latestAction.url}" class="btn btn-sm btn-danger mt-2 font-weight-bold">Mở đơn hàng</a>`,
+                                showConfirmButton: false,
+                                timer: 12000,
+                                timerProgressBar: true
+                            });
+                        }
+                        if (latestAction) {
+                            lastActionNotifId = latestAction.id;
                         }
 
                         lastNotifCount = count;

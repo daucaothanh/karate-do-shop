@@ -13,8 +13,8 @@ class RolePermissionTableSeeder extends Seeder
      */
     public function run()
     {
-        $adminRole = \App\Models\Role::where('name', 'admin')->first();
-        $staffRole = \App\Models\Role::where('name', 'staff')->first();
+        $adminRole = \App\Models\VaiTro::where('name', 'admin')->first();
+        $staffRole = \App\Models\VaiTro::where('name', 'staff')->first();
 
         $permissionMap = [
             'manage_users' => 1,

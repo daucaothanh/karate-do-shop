@@ -98,6 +98,8 @@
                                 <span class="badge-order-status-red"><i class="fa-solid fa-check-double mr-1"></i> Đã duyệt đơn & Đang đóng gói</span>
                             @elseif($order->status === 'shipping')
                                 <span class="badge-order-status-red"><i class="fa-solid fa-truck mr-1"></i> Đang giao hàng</span>
+                            @elseif($order->status === 'refunded' || $order->refunded_at)
+                                <span class="badge badge-info"><i class="fa-solid fa-money-bill-transfer mr-1"></i> Đã hoàn tiền</span>
                             @elseif($order->status === 'completed')
                                 <span class="badge-order-status-red"><i class="fa-solid fa-circle-check mr-1"></i> Đã giao thành công</span>
                             @elseif($order->status === 'cancelled')
@@ -168,7 +170,9 @@
                                     <span class="badge badge-secondary px-2 py-1">COD (Tiền mặt)</span>
                                 @endif
 
-                                @if($order->payment && $order->payment->status === 'completed')
+                                @if($order->refunded_at || $order->status === 'refunded')
+                                    <span class="badge badge-info ml-1"><i class="fa fa-rotate-left mr-1"></i>Đã hoàn tiền</span>
+                                @elseif($order->payment && $order->payment->status === 'completed')
                                     <span class="badge badge-success ml-1"><i class="fa fa-check mr-1"></i>Đã thanh toán</span>
                                 @else
                                     <span class="badge badge-warning text-dark ml-1"><i class="fa fa-clock mr-1"></i>Chưa thanh toán</span>
@@ -191,6 +195,54 @@
                                 </a>
                             </div>
                         </div>
+
+                        @if($order->status === 'shipping')
+                            <div class="px-3 py-3 border-top text-right" style="width: 100%;">
+                                <form action="{{ route('orders.confirm-received', $order) }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="btn btn-success font-weight-bold" onclick="return confirm('Xác nhận bạn đã nhận được đầy đủ sản phẩm của đơn hàng này?')">
+                                        <i class="fa-solid fa-box-open mr-1"></i> Đã nhận được đơn
+                                    </button>
+                                </form>
+                            </div>
+                        @elseif($order->customer_received_at)
+                            <div class="px-3 py-2 border-top text-right" style="width: 100%;">
+                                <span class="badge badge-success"><i class="fa-solid fa-check mr-1"></i> Bạn đã xác nhận nhận hàng lúc {{ $order->customer_received_at->format('d/m/Y H:i') }}</span>
+                            </div>
+                        @endif
+
+                        @if($order->refunded_at || $order->status === 'refunded')
+                            <div class="alert alert-success mx-3 mt-3 mb-3" style="width: 100%;">
+                                <strong><i class="fa-solid fa-circle-check mr-1"></i> Đã hoàn tiền · Shop đã nhận hàng hoàn</strong>
+                                <div class="small mt-1">Đã chuyển {{ number_format((float) $order->refund_amount, 0, ',', '.') }} ₫. Xem biên lai trong chi tiết đơn hàng.</div>
+                            </div>
+                        @elseif($order->return_requested_at)
+                            <div class="alert alert-warning mx-3 mt-3 mb-3" style="width: 100%;">
+                                <strong><i class="fa-solid fa-rotate-left mr-1"></i> Đã gửi yêu cầu hoàn hàng</strong>
+                                <div class="small mt-1">Shop đã nhận được lý do và ảnh bạn gửi, sẽ kiểm tra và liên hệ lại.</div>
+                            </div>
+                        @elseif($order->status === 'completed')
+                            <form action="{{ route('orders.return-request', $order) }}" method="POST" enctype="multipart/form-data" class="mx-3 my-3 p-3 border rounded bg-light" style="width: 100%;">
+                                @csrf
+                                <h6 class="font-weight-bold text-danger"><i class="fa-solid fa-rotate-left mr-1"></i> Yêu cầu hoàn hàng</h6>
+                                <div class="form-group mb-2">
+                                    <label class="small font-weight-bold" for="returnReason{{ $order->id }}">Mô tả vấn đề của đơn hàng</label>
+                                    <textarea id="returnReason{{ $order->id }}" name="return_reason" class="form-control" rows="2" maxlength="2000" required placeholder="Nêu rõ sản phẩm bị lỗi/hư hỏng hoặc lý do cần hoàn hàng"></textarea>
+                                </div>
+                                <div class="form-group mb-2">
+                                    <label class="small font-weight-bold" for="returnPhoto{{ $order->id }}">Ảnh sản phẩm/đơn hàng bị vấn đề</label>
+                                    <input id="returnPhoto{{ $order->id }}" type="file" name="return_damage_photo" class="form-control-file" accept="image/*" capture="environment" required>
+                                </div>
+                                <div class="form-group mb-2">
+                                    <label class="small font-weight-bold" for="refundQr{{ $order->id }}">Ảnh mã QR nhận tiền hoàn</label>
+                                    <input id="refundQr{{ $order->id }}" type="file" name="refund_qr_image" class="form-control-file" accept="image/*" capture="environment" required>
+                                </div>
+                                <small class="d-block text-muted mb-2">Mỗi ảnh tối đa 5 MB. Shop sẽ kiểm tra yêu cầu trước khi thực hiện hoàn tiền.</small>
+                                <button type="submit" class="btn btn-outline-danger font-weight-bold">
+                                    <i class="fa-solid fa-paper-plane mr-1"></i> Gửi yêu cầu hoàn hàng
+                                </button>
+                            </form>
+                        @endif
                     </div>
                 </div>
             @endforeach

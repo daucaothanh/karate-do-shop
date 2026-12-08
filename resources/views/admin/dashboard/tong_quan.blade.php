@@ -122,6 +122,10 @@
                         <span class="badge badge-success badge-pill font-weight-bold">{{ $completedOrders }}</span>
                     </li>
                     <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                        <span><i class="fa-solid fa-money-bill-transfer text-info mr-2"></i> Đã hoàn tiền</span>
+                        <span class="badge badge-info badge-pill font-weight-bold">{{ $refundedOrders }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center px-0">
                         <span><i class="fa-solid fa-circle-xmark text-danger mr-2"></i> Đã hủy</span>
                         <span class="badge badge-danger badge-pill font-weight-bold">{{ $cancelledOrders }}</span>
                     </li>
@@ -177,8 +181,10 @@
                                     <span class="badge-status badge-processing"><i class="fa-solid fa-box mr-1"></i> Đang xử lý</span>
                                 @elseif($order->status === 'shipping')
                                     <span class="badge-status badge-shipping"><i class="fa-solid fa-truck mr-1"></i> Đang giao</span>
-                                @elseif($order->status === 'completed')
+                                @elseif($order->status === 'completed' && !$order->refunded_at)
                                     <span class="badge-status badge-completed"><i class="fa-solid fa-check mr-1"></i> Hoàn thành</span>
+                                @elseif($order->status === 'refunded' || $order->refunded_at)
+                                    <span class="badge badge-info"><i class="fa-solid fa-money-bill-transfer mr-1"></i> Đã hoàn tiền</span>
                                 @elseif($order->status === 'cancelled')
                                     <span class="badge-status badge-cancelled"><i class="fa-solid fa-xmark mr-1"></i> Đã hủy</span>
                                 @else

@@ -225,7 +225,8 @@
 @endpush
 
 @section('content')
-<div class="ltn__product-area ltn__product-gutter mb-120 mt-40">
+
+<div id="shop-products" class="ltn__product-area ltn__product-gutter mb-120 mt-40">
     <div class="container">
         <div class="row">
             <!-- Sidebar: Categories & Filters -->
@@ -237,6 +238,12 @@
                             <i class="fa-solid fa-magnifying-glass text-danger mr-2"></i> Tìm kiếm
                         </h5>
                         <form method="GET" action="{{ route('products.index') }}">
+                            @if(request()->boolean('new'))
+                                <input type="hidden" name="new" value="1">
+                            @endif
+                            @if(request('category'))
+                                <input type="hidden" name="category" value="{{ request('category') }}">
+                            @endif
                             <div class="input-group">
                                 <input type="text" name="q" class="form-control rounded-left" placeholder="Tên võ phục, đai, giáp..." value="{{ request('q') }}" style="font-size: 13.5px; border-color: #e2e8f0;">
                                 <div class="input-group-append">
@@ -256,14 +263,20 @@
                             <i class="fa-solid fa-layer-group text-danger mr-2"></i> Danh mục võ thuật
                         </h5>
                         <ul class="karate-cat-list">
-                            <li class="{{ !request('category') ? 'active' : '' }}">
+                            <li class="{{ request()->boolean('new') ? 'active' : '' }}">
+                                <a href="{{ route('products.index', ['new' => 1]) }}">
+                                    <span><i class="fa-solid fa-clock mr-2"></i> Sản phẩm mới</span>
+                                    <i class="fa-solid fa-chevron-right small"></i>
+                                </a>
+                            </li>
+                            <li class="{{ !request('category') && !request()->boolean('new') ? 'active' : '' }}">
                                 <a href="{{ route('products.index') }}">
                                     <span><i class="fa-solid fa-bars-staggered mr-2"></i> Tất cả sản phẩm</span>
                                     <i class="fa-solid fa-chevron-right small"></i>
                                 </a>
                             </li>
                             @foreach($categories as $cat)
-                                <li class="{{ request('category') === $cat->slug ? 'active' : '' }}">
+                                <li class="{{ !request()->boolean('new') && request('category') === $cat->slug ? 'active' : '' }}">
                                     <a href="{{ route('products.index', ['category' => $cat->slug]) }}">
                                         <span>{{ $cat->name }}</span>
                                         <i class="fa-solid fa-chevron-right small"></i>
@@ -292,6 +305,16 @@
                         Hiển thị <strong>{{ $products->firstItem() ?? 0 }} - {{ $products->lastItem() ?? 0 }}</strong> trong tổng số <strong>{{ $products->total() }}</strong> sản phẩm võ thuật
                     </div>
                     <div>
+                        @if(request()->boolean('new'))
+                            <span class="badge badge-danger px-3 py-2" style="font-size: 12px;">
+                                Sản phẩm mới trong 7 ngày gần nhất
+                            </span>
+                            @unless(request('category'))
+                                <a href="{{ route('products.index') }}" class="text-danger small ml-2 font-weight-bold">
+                                    <i class="fa fa-times"></i> Xóa lọc
+                                </a>
+                            @endunless
+                        @endif
                         @if(request('category'))
                             <span class="badge badge-danger px-3 py-2" style="font-size: 12px;">
                                 Lọc: {{ $categories->firstWhere('slug', request('category'))->name ?? request('category') }}

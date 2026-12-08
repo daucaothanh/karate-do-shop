@@ -13,7 +13,7 @@
 
 <!-- Status Quick Tabs -->
 <div class="mb-3 d-flex flex-wrap">
-    <a href="{{ route('admin.orders.index') }}" class="btn btn-sm mr-2 mb-2 {{ !request('status') ? 'btn-dark font-weight-bold' : 'btn-outline-dark' }}">
+    <a href="{{ route('admin.orders.index') }}" class="btn btn-sm mr-2 mb-2 {{ !request('status') && !request('return_requested') ? 'btn-dark font-weight-bold' : 'btn-outline-dark' }}">
         Tất cả đơn ({{ $statusCounts['all'] }})
     </a>
     <a href="{{ route('admin.orders.index', ['status' => 'pending']) }}" class="btn btn-sm mr-2 mb-2 {{ request('status') === 'pending' ? 'btn-warning font-weight-bold text-dark' : 'btn-outline-warning text-dark' }}">
@@ -28,9 +28,73 @@
     <a href="{{ route('admin.orders.index', ['status' => 'completed']) }}" class="btn btn-sm mr-2 mb-2 {{ request('status') === 'completed' ? 'btn-success font-weight-bold' : 'btn-outline-success' }}">
         <i class="fa-solid fa-check-circle mr-1"></i> Hoàn thành ({{ $statusCounts['completed'] }})
     </a>
+    <a href="{{ route('admin.orders.index', ['status' => 'refunded']) }}" class="btn btn-sm mr-2 mb-2 {{ request('status') === 'refunded' ? 'btn-info font-weight-bold' : 'btn-outline-info' }}">
+        <i class="fa-solid fa-money-bill-transfer mr-1"></i> Đã hoàn tiền ({{ $statusCounts['refunded'] }})
+    </a>
     <a href="{{ route('admin.orders.index', ['status' => 'cancelled']) }}" class="btn btn-sm mr-2 mb-2 {{ request('status') === 'cancelled' ? 'btn-danger font-weight-bold' : 'btn-outline-danger' }}">
         <i class="fa-solid fa-ban mr-1"></i> Đã hủy ({{ $statusCounts['cancelled'] }})
     </a>
+    <a href="{{ route('admin.orders.index', ['return_requested' => 1]) }}" class="btn btn-sm mr-2 mb-2 {{ request('return_requested') ? 'btn-warning font-weight-bold text-dark' : 'btn-outline-warning text-dark' }}">
+        <i class="fa-solid fa-rotate-left mr-1"></i> Yêu cầu hoàn hàng ({{ $statusCounts['return_requested'] }})
+    </a>
+</div>
+
+<div class="x_panel">
+    <div class="x_title">
+        <h2><i class="fa-solid fa-user-check text-success mr-1"></i> Nhân viên đã duyệt đơn</h2>
+        <div class="clearfix"></div>
+    </div>
+    <div class="x_content">
+        <div class="d-flex flex-wrap align-items-center justify-content-between mb-3">
+            <div class="btn-group mb-2" role="group" aria-label="Khoảng thời gian thống kê duyệt đơn">
+                @foreach(['day' => 'Hôm nay', 'week' => 'Tuần này', 'month' => 'Tháng này'] as $period => $label)
+                    <a href="{{ route('admin.orders.index', array_merge(request()->query(), ['approval_period' => $period, 'page' => null])) }}"
+                       class="btn btn-sm {{ $approvalPeriod === $period ? 'btn-success font-weight-bold' : 'btn-outline-success' }}">
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+            <div class="text-muted small mb-2">
+                Kỳ thống kê: <strong>{{ $approvalPeriodRange }}</strong>
+                <span class="mx-1">|</span>
+                Tổng đã duyệt: <strong class="text-success">{{ $approvedCountInPeriod }}</strong> đơn
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered table-hover mb-0">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Nhân viên</th>
+                        <th class="text-center">Số đơn đã duyệt</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($approvalStaff as $staff)
+                        <tr>
+                            <td>{{ $staff->name }}</td>
+                            <td class="text-center font-weight-bold text-success">{{ $approvedCountsByStaff->get($staff->id, 0) }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="2" class="text-center text-muted">Chưa có nhân viên để thống kê.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <small class="text-muted d-block mt-2">Đơn được tính theo thời điểm duyệt lần đầu; đơn do hệ thống tự duyệt không tính vào nhân viên.</small>
+    </div>
+</div>
+
+<div class="mb-3 d-flex flex-wrap align-items-center">
+    <span class="font-weight-bold mr-2 mb-2">Đơn đã duyệt theo ca (mọi thời gian):</span>
+    @foreach($shifts as $shift)
+        <a href="{{ route('admin.orders.index', ['shift_name' => $shift->name, 'confirmed' => 1]) }}"
+           class="btn btn-sm mr-2 mb-2 {{ request('shift_name') === $shift->name && request('confirmed') ? 'btn-success' : 'btn-outline-success' }}">
+            {{ $shift->name }} ({{ $approvedCountsByShift[$shift->id] ?? 0 }})
+        </a>
+    @endforeach
 </div>
 
 <!-- Search and Filter Form -->
@@ -40,28 +104,46 @@
             @if(request('status'))
                 <input type="hidden" name="status" value="{{ request('status') }}">
             @endif
+            @if(request('return_requested'))
+                <input type="hidden" name="return_requested" value="1">
+            @endif
+            @if(request('confirmed'))
+                <input type="hidden" name="confirmed" value="1">
+            @endif
+            <input type="hidden" name="approval_period" value="{{ $approvalPeriod }}">
             <div class="col-md-3 col-sm-6 form-group">
                 <label class="font-weight-500">Mã đơn, tên khách, số điện thoại:</label>
                 <input type="text" name="keyword" class="form-control" placeholder="Nhập từ khóa tìm kiếm..." value="{{ request('keyword') }}">
             </div>
-            <div class="col-md-2 col-sm-6 form-group">
-                <label class="font-weight-500">Ca làm việc:</label>
-                <select name="shift_name" class="form-control">
-                    <option value="">-- Tất cả ca --</option>
-                    @foreach($shifts as $sh)
-                        <option value="{{ $sh->name }}" {{ request('shift_name') == $sh->name ? 'selected' : '' }}>{{ $sh->name }}</option>
-                    @endforeach
-                </select>
-            </div>
-            <div class="col-md-2 col-sm-6 form-group">
-                <label class="font-weight-500">Nhân viên xử lý:</label>
-                <select name="handled_by" class="form-control">
-                    <option value="">-- Tất cả --</option>
-                    @foreach($staffMembers as $st)
-                        <option value="{{ $st->id }}" {{ request('handled_by') == $st->id ? 'selected' : '' }}>{{ $st->name }}</option>
-                    @endforeach
-                </select>
-            </div>
+            @if($isAdmin)
+                <div class="col-md-2 col-sm-6 form-group">
+                    <label class="font-weight-500">Ca làm việc:</label>
+                    <select name="shift_name" class="form-control">
+                        <option value="">-- Tất cả ca --</option>
+                        @foreach($shifts as $sh)
+                            <option value="{{ $sh->name }}" {{ request('shift_name') == $sh->name ? 'selected' : '' }}>{{ $sh->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2 col-sm-6 form-group">
+                    <label class="font-weight-500">Nhân viên xử lý:</label>
+                    <select name="handled_by" class="form-control">
+                        <option value="">-- Tất cả --</option>
+                        @foreach($staffMembers as $st)
+                            <option value="{{ $st->id }}" {{ request('handled_by') == $st->id ? 'selected' : '' }}>{{ $st->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+            @else
+                <div class="col-md-2 col-sm-6 form-group">
+                    <label class="font-weight-500">Ca của bạn:</label>
+                    <input type="text" class="form-control" value="{{ $shifts->first()->name ?? 'Chưa phân ca' }}" readonly>
+                </div>
+                <div class="col-md-2 col-sm-6 form-group">
+                    <label class="font-weight-500">Tài khoản:</label>
+                    <input type="text" class="form-control" value="{{ auth()->user()->name }}" readonly>
+                </div>
+            @endif
             <div class="col-md-2 col-sm-6 form-group">
                 <label class="font-weight-500">Từ ngày:</label>
                 <input type="date" name="from_date" class="form-control" value="{{ request('from_date') }}">
@@ -101,6 +183,15 @@
             </thead>
             <tbody>
                 @forelse($orders as $order)
+                @php
+                    $canApproveThisOrder = !$isAdmin
+                        && auth()->user()->canApproveOrders()
+                        && $assignedShiftId
+                        && (
+                            (int) $order->shift_id === (int) $assignedShiftId
+                            || ($order->shift_id === null && $order->shift_name === ($shifts->first()->name ?? null))
+                        );
+                @endphp
                 <tr>
                     <td class="font-weight-bold text-dark">
                         <a href="{{ route('admin.orders.show', $order->id) }}">#{{ $order->id }}</a>
@@ -127,7 +218,9 @@
                                 <span class="badge badge-secondary">COD</span>
                             @endif
 
-                            @if($order->payment && $order->payment->status === 'completed')
+                            @if($order->refunded_at)
+                                <i class="fa-solid fa-rotate-left text-info ml-1" title="Đã hoàn tiền"></i>
+                            @elseif($order->payment && $order->payment->status === 'completed')
                                 <i class="fa-solid fa-circle-check text-success ml-1" title="Đã thanh toán"></i>
                             @else
                                 <i class="fa-solid fa-clock text-warning ml-1" title="Chưa thanh toán"></i>
@@ -141,12 +234,22 @@
                             <span class="badge-status badge-processing"><i class="fa-solid fa-box mr-1"></i> Đang đóng gói</span>
                         @elseif($order->status === 'shipping')
                             <span class="badge-status badge-shipping"><i class="fa-solid fa-truck mr-1"></i> Đang giao</span>
+                        @elseif($order->status === 'refunded' || $order->refunded_at)
+                            <span class="badge badge-info"><i class="fa-solid fa-money-bill-transfer mr-1"></i> Đã hoàn tiền</span>
                         @elseif($order->status === 'completed')
                             <span class="badge-status badge-completed"><i class="fa-solid fa-check mr-1"></i> Hoàn thành</span>
                         @elseif($order->status === 'cancelled')
                             <span class="badge-status badge-cancelled"><i class="fa-solid fa-xmark mr-1"></i> Đã hủy</span>
                         @else
                             <span class="badge badge-secondary">{{ $order->status }}</span>
+                        @endif
+                        @if($order->customer_received_at)
+                            <div class="mt-1"><span class="badge badge-success"><i class="fa-solid fa-box-open mr-1"></i> Khách đã nhận sản phẩm</span></div>
+                        @endif
+                        @if($order->status === 'refunded' || $order->refunded_at)
+                            <div class="mt-1"><span class="badge badge-success"><i class="fa-solid fa-box-open mr-1"></i> Shop đã nhận hàng hoàn</span></div>
+                        @elseif($order->return_requested_at)
+                            <div class="mt-1"><span class="badge badge-warning text-dark"><i class="fa-solid fa-rotate-left mr-1"></i> Yêu cầu hoàn hàng</span></div>
                         @endif
                     </td>
                     <td>
@@ -167,8 +270,8 @@
                         <small class="text-muted">{{ $order->created_at->format('d/m/Y H:i') }}</small>
                     </td>
                     <td class="text-center">
-                        <a href="{{ route('admin.orders.show', $order->id) }}" class="btn btn-sm {{ (auth()->user() && auth()->user()->canApproveOrders()) ? 'btn-danger' : 'btn-info' }} btn-sm-action" title="{{ (auth()->user() && auth()->user()->canApproveOrders()) ? 'Xử lý & Duyệt đơn' : 'Xem chi tiết đơn' }}">
-                            @if(auth()->user() && auth()->user()->canApproveOrders())
+                        <a href="{{ route('admin.orders.show', $order->id) }}" class="btn btn-sm {{ $canApproveThisOrder ? 'btn-danger' : 'btn-info' }} btn-sm-action" title="{{ $canApproveThisOrder ? 'Xử lý & Duyệt đơn' : 'Xem chi tiết đơn' }}">
+                            @if($canApproveThisOrder)
                                 <i class="fa-solid fa-pen-to-square"></i> Duyệt
                             @else
                                 <i class="fa-solid fa-eye"></i> Xem

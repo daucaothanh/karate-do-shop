@@ -1,8 +1,8 @@
 @extends('layouts.khach_hang')
 
-@section('title', 'Đăng ký')
+@section('title', 'Dang ky')
 
-@section('breadcrumb', 'Đăng ký')
+@section('breadcrumb', 'Dang ky')
 
 @section('content')
  <div class="ltn__login-area pb-110">
@@ -10,9 +10,9 @@
                 <div class="row">
                     <div class="col-lg-12">
                         <div class="section-title-area text-center">
-                            <h1 class="section-title">Đăng ký <br>Tài khoản của bạn</h1>
-                            <p>Tạo tài khoản để mua sắm võ phục và dụng cụ Karate-Do thuận tiện hơn.<br>
-                                Shop sẽ hỗ trợ bạn theo dõi đơn hàng và nhận tư vấn nhanh chóng.</p>
+                            <h1 class="section-title">Dang ky <br>Tai khoan cua ban</h1>
+                            <p>Tao tai khoan de mua sam vo phuc va dung cu Karate-Do thuan tien hon.<br>
+                                Shop se ho tro ban theo doi don hang va nhan tu van nhanh chong.</p>
                         </div>
                     </div>
                 </div>
@@ -22,6 +22,11 @@
                             @if (session('success'))
                                 <div class="alert alert-success" role="alert">
                                     {{ session('success') }}
+                                </div>
+                            @endif
+                            @if (session('info'))
+                                <div class="alert alert-info" role="alert">
+                                    {{ session('info') }}
                                 </div>
                             @endif
 
@@ -43,45 +48,45 @@
 
                             <form action="{{ route('register') }}" class="ltn__form-box contact-form-box" method="POST" id="register-form">
                                 @csrf
-                                <input type="text" name="name" value="{{ old('name') }}" placeholder="Họ và tên*" required>
+                                <input type="text" name="name" value="{{ old('name') }}" placeholder="Ho va ten*" required>
 
-                                <input type="email" name="email" value="{{ old('email') }}" placeholder="abc@gmail.com*" required>
+                                <input type="email" name="email" value="{{ old('email') }}" placeholder="email@gmail.com*" required>
 
                                 <div class="password-field-wrapper">
-                                    <input type="password" name="password" id="register-password" placeholder="Mật khẩu*" required>
-                                    <button type="button" class="password-toggle" data-password-target="register-password" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">
+                                    <input type="password" name="password" id="register-password" placeholder="Mat khau*" required>
+                                    <button type="button" class="password-toggle" data-password-target="register-password" aria-label="Hien mat khau" title="Hien mat khau">
                                         <i class="fas fa-eye" aria-hidden="true"></i>
                                     </button>
                                 </div>
 
                                 <div class="password-field-wrapper">
-                                    <input type="password" name="confirmpassword" id="register-password-confirmation" placeholder="Xác nhận mật khẩu*" required>
-                                    <button type="button" class="password-toggle" data-password-target="register-password-confirmation" aria-label="Hiện mật khẩu" title="Hiện mật khẩu">
+                                    <input type="password" name="confirmpassword" id="register-password-confirmation" placeholder="Xac nhan mat khau*" required>
+                                    <button type="button" class="password-toggle" data-password-target="register-password-confirmation" aria-label="Hien mat khau" title="Hien mat khau">
                                         <i class="fas fa-eye" aria-hidden="true"></i>
                                     </button>
                                 </div>
 
                                 <label class="checkbox-inline">
                                     <input type="checkbox" name="checkbox1" value="1" required>
-                                    Tôi đồng ý cho karate_do.shop sử dụng thông tin cá nhân để tư vấn sản phẩm,
-                                    xác nhận và xử lý đơn hàng theo chính sách bảo mật.
+                                    Toi dong y cho karate_do.shop su dung thong tin ca nhan de tu van san pham,
+                                    xac nhan va xu ly don hang theo chinh sach bao mat.
                                 </label>
 
                                 <label class="checkbox-inline">
                                     <input type="checkbox" name="checkbox2" value="1" required>
-                                    Khi nhấn “Tạo tài khoản”, tôi đồng ý với chính sách bảo mật của shop.
+                                    Khi nhan “Tao tai khoan”, toi dong y voi chinh sach bao mat cua shop.
                                 </label>
 
                                 <div class="btn-wrapper">
-                                    <button class="theme-btn-1 btn reverse-color btn-block" type="submit">TẠO
-                                        TÀI KHOẢN</button>
+                                    <button class="theme-btn-1 btn reverse-color btn-block" type="submit">TAO
+                                        TAI KHOAN</button>
                                 </div>
                             </form>
                             <div class="by-agree text-center">
-                                <p>Bằng việc tạo tài khoản, bạn đồng ý với:</p>
-                                <p><a href="#">ĐIỀU KHOẢN SỬ DỤNG &nbsp; &nbsp; | &nbsp; &nbsp; CHÍNH SÁCH BẢO MẬT</a></p>
+                                <p>Bang viec tao tai khoan, ban dong y voi:</p>
+                                <p><a href="#">DIEU KHOAN SU DUNG &nbsp; &nbsp; | &nbsp; &nbsp; CHINH SACH BAO MAT</a></p>
                                 <div class="go-to-btn mt-50">
-                                    <a href="{{ route('login') }}">BẠN ĐÃ CÓ TÀI KHOẢN?</a>
+                                    <a href="{{ route('login') }}">BAN DA CO TAI KHOAN?</a>
                                 </div>
                             </div>
                         </div>
@@ -131,8 +136,8 @@
                     passwordInput.type = isHidden ? 'text' : 'password';
                     icon.classList.toggle('fa-eye', !isHidden);
                     icon.classList.toggle('fa-eye-slash', isHidden);
-                    toggle.setAttribute('aria-label', isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
-                    toggle.setAttribute('title', isHidden ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+                    toggle.setAttribute('aria-label', isHidden ? 'An mat khau' : 'Hien mat khau');
+                    toggle.setAttribute('title', isHidden ? 'An mat khau' : 'Hien mat khau');
                 });
             });
         </script>

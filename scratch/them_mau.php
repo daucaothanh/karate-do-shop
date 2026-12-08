@@ -7,7 +7,7 @@ $kernel->bootstrap();
 
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Database\Schema\Blueprint;
-use App\Models\Product;
+use App\Models\SanPham;
 
 echo "Adding columns if missing...\n";
 
@@ -41,7 +41,7 @@ Schema::table('order_items', function (Blueprint $table) {
 echo "Columns checked/added successfully!\n";
 
 // Update colors and sizes for all products based on their category
-$products = Product::all();
+$products = SanPham::all();
 foreach ($products as $p) {
     $slug = $p->slug;
     $colors = 'Trắng';
@@ -74,7 +74,7 @@ foreach ($products as $p) {
         'colors' => $colors,
         'sizes' => $sizes
     ]);
-    echo "Updated Product [{$p->name}]: Colors: {$colors} | Sizes: {$sizes}\n";
+    echo "Updated SanPham [{$p->name}]: Colors: {$colors} | Sizes: {$sizes}\n";
 }
 
 echo "All products updated with colors and sizes!\n";

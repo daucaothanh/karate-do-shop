@@ -85,7 +85,15 @@
             @if($order->payment && $order->payment->transaction_id)
                 <div><strong>Mã giao dịch / Thẻ:</strong> {{ $order->payment->transaction_id }}</div>
             @endif
-            <div><strong>Trạng thái thanh toán:</strong> {{ ($order->payment && $order->payment->status === 'completed') ? 'Đã thanh toán' : 'Chưa thanh toán' }}</div>
+            <div><strong>Trạng thái thanh toán:</strong>
+                @if($order->status === 'refunded' || $order->refunded_at)
+                    Đã hoàn tiền
+                @elseif($order->payment && $order->payment->status === 'completed')
+                    Đã thanh toán
+                @else
+                    Chưa thanh toán
+                @endif
+            </div>
             <div><strong>Ghi chú:</strong> Kiểm tra võ phục, size đai trước khi nhận hàng.</div>
         </div>
     </div>

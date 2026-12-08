@@ -17,6 +17,22 @@ DB_DATABASE=shopkaratedo
 
 Keep `.env` out of source control because it may contain database credentials.
 
+## Local payment receipt verification
+
+Bank transfer receipts are checked locally with Tesseract OCR; uploaded images are not sent to an external OCR service. Install Tesseract and its English language data on the application server. On Windows, the default binary path is `%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe`; otherwise, set `TESSERACT_BINARY` in `.env` to the executable path. A receipt and its order are automatically approved only when both the exact transfer amount and reference match. Unreadable receipts are not approved and must be resubmitted.
+
+## Automatic staff shift check-out
+
+The scheduler checks active staff shifts every minute and automatically checks out shifts four hours after check-in. Run Laravel's scheduler once per minute on the application server. On Windows Task Scheduler, configure a task to run `php artisan schedule:run` every minute with the project directory as its working directory. On Linux, add this cron entry:
+
+```cron
+* * * * * cd /path/to/project && php artisan schedule:run >> /dev/null 2>&1
+```
+
+## Staff attendance and monthly payroll
+
+Monthly payroll is calculated from completed, valid `staff_work_logs` check-in/check-out intervals and each employee's saved hourly rate for that month. Repeated or overlapping attendance intervals for the same shift and date are merged before pay is calculated. For each employee and shift date, payroll adds a one-time 100,000 VND bonus when more than 10 non-cancelled orders were confirmed by that employee during the valid worked intervals of that shift. The payroll report shows confirmed-order counts, base pay, bonus, and total pay separately.
+
 ```mermaid
 flowchart LR
 	app["Karate-Do Shop Laravel application"] -->|"DB_DATABASE"| database[("MySQL: shopkaratedo")]

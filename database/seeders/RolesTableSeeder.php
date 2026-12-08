@@ -16,7 +16,7 @@ class RolesTableSeeder extends Seeder
         $roles = ['admin', 'staff', 'customer'];
 
         foreach ($roles as $role) {
-            \App\Models\Role::firstOrCreate(['name' => $role]);
+            \App\Models\VaiTro::firstOrCreate(['name' => $role]);
         }
     }
 }

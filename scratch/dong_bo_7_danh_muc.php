@@ -4,8 +4,8 @@ $app = require_once __DIR__ . '/../bootstrap/app.php';
 $kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
 $kernel->bootstrap();
 
-use App\Models\Category;
-use App\Models\Product;
+use App\Models\DanhMuc;
+use App\Models\SanPham;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -61,13 +61,13 @@ $targetCategories = [
 DB::statement('SET FOREIGN_KEY_CHECKS=0;');
 
 // Delete old categories and insert the new 7
-Category::truncate();
+DanhMuc::truncate();
 
 $catMap = [];
 foreach ($targetCategories as $item) {
-    $cat = Category::create($item);
+    $cat = DanhMuc::create($item);
     $catMap[$cat->slug] = $cat->id;
-    echo "Created Category: [ID: {$cat->id}] {$cat->name} (Slug: {$cat->slug})\n";
+    echo "Created DanhMuc: [ID: {$cat->id}] {$cat->name} (Slug: {$cat->slug})\n";
 }
 
 // Remap products to the new category IDs
@@ -86,7 +86,7 @@ $productMapping = [
     'trang-thiet-bi-phong-tap-dojo-dung-cu-huan-luyen-fujido' => 'trang-phuc-phu-kien-clb',
 ];
 
-foreach (Product::all() as $prod) {
+foreach (SanPham::all() as $prod) {
     $targetSlug = $productMapping[$prod->slug] ?? null;
     if (!$targetSlug) {
         if (strpos($prod->slug, 'vo-phuc') !== false) $targetSlug = 'vo-phuc-karate-do';
@@ -100,12 +100,12 @@ foreach (Product::all() as $prod) {
 
     $newCatId = $catMap[$targetSlug] ?? 1;
     $prod->update(['category_id' => $newCatId]);
-    echo "Mapped Product [{$prod->name}] -> Category ID {$newCatId} ({$targetSlug})\n";
+    echo "Mapped SanPham [{$prod->name}] -> DanhMuc ID {$newCatId} ({$targetSlug})\n";
 }
 
 DB::statement('SET FOREIGN_KEY_CHECKS=1;');
 
-echo "\nSummary of Categories & Product Counts:\n";
-foreach (Category::all() as $c) {
+echo "\nSummary of Categories & SanPham Counts:\n";
+foreach (DanhMuc::all() as $c) {
     echo "- {$c->name}: {$c->products()->count()} sản phẩm (Slug: {$c->slug})\n";
 }

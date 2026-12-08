@@ -34,12 +34,14 @@
         <div class="sidebar-heading">TỔNG QUAN & KINH DOANH</div>
         <ul class="sidebar-menu">
             <!-- Dashboard -->
+            @if($isAdmin)
             <li class="{{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
                 <a href="{{ route('admin.dashboard') }}">
                     <i class="fa-solid fa-gauge-high"></i>
                     <span>Bảng điều khiển</span>
                 </a>
             </li>
+            @endif
 
             <!-- Shifts & Work Logs -->
             <li class="{{ request()->routeIs('admin.shifts.*') ? 'active' : '' }}">
@@ -71,14 +73,20 @@
                         @php
                             $sidebarShiftCount = 0;
                             try {
-                                $sidebarQuery = \App\Models\Order::where('status', 'pending');
-                                if ($currentUser->default_shift_id) {
-                                    $sidebarQuery->where(function($q) use ($currentUser) {
-                                        $q->where('shift_id', $currentUser->default_shift_id);
-                                        if ($currentUser->defaultShift) {
-                                            $q->orWhere('shift_name', 'like', '%' . $currentUser->defaultShift->name . '%');
+                                $sidebarQuery = \App\Models\DonHang::where('status', 'pending');
+                                $sidebarShiftId = $currentUser->assignedShiftIdForDate();
+                                $sidebarShift = $sidebarShiftId ? \App\Models\CaLamViec::find($sidebarShiftId) : null;
+                                if ($sidebarShiftId) {
+                                    $sidebarQuery->where(function($q) use ($sidebarShiftId, $sidebarShift) {
+                                        $q->where('shift_id', $sidebarShiftId);
+                                        if ($sidebarShift) {
+                                            $q->orWhere(function ($legacyQuery) use ($sidebarShift) {
+                                                $legacyQuery->whereNull('shift_id')->where('shift_name', $sidebarShift->name);
+                                            });
                                         }
                                     });
+                                } else {
+                                    $sidebarQuery->whereRaw('1 = 0');
                                 }
                                 $sidebarShiftCount = $sidebarQuery->count();
                             } catch(\Exception $e) {}

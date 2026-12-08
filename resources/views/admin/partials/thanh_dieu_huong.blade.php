@@ -7,18 +7,23 @@
 
     if($currentUser) {
         try {
-            $activeShift = \App\Models\StaffWorkLog::where('user_id', $currentUser->id)->where('status', 'active')->latest()->first();
-            $myShift = $currentUser->defaultShift;
+            $activeShift = \App\Models\NhatKyLamViec::where('user_id', $currentUser->id)->where('status', 'active')->latest()->first();
+            $assignedShiftId = !$currentUser->isAdmin() ? $currentUser->assignedShiftIdForDate() : null;
+            $myShift = $assignedShiftId ? \App\Models\CaLamViec::find($assignedShiftId) : $currentUser->defaultShift;
 
-            $notifQuery = \App\Models\Order::with(['shippingAddress', 'user'])->where('status', 'pending');
+            $notifQuery = \App\Models\DonHang::with(['shippingAddress', 'user'])->where('status', 'pending');
             if ($currentUser->isStaff() && !$currentUser->isAdmin()) {
-                if ($currentUser->default_shift_id) {
-                    $notifQuery->where(function($q) use ($currentUser, $myShift) {
-                        $q->where('shift_id', $currentUser->default_shift_id);
+                if ($assignedShiftId) {
+                    $notifQuery->where(function($q) use ($assignedShiftId, $myShift) {
+                        $q->where('shift_id', $assignedShiftId);
                         if ($myShift) {
-                            $q->orWhere('shift_name', 'like', '%' . $myShift->name . '%');
+                            $q->orWhere(function ($legacyQuery) use ($myShift) {
+                                $legacyQuery->whereNull('shift_id')->where('shift_name', $myShift->name);
+                            });
                         }
                     });
+                } else {
+                    $notifQuery->whereRaw('1 = 0');
                 }
             }
             $shiftPendingCount = $notifQuery->count();

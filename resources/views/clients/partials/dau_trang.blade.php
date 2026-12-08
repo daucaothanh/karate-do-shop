@@ -1,11 +1,15 @@
 @php
-    $navCartCount = auth()->check() ? auth()->user()->cartItems()->sum('quantity') : (session('cart') ? count(session('cart')) : 0);
-    $navWishlistCount = auth()->check() ? \App\Models\wishlist::where('user_id', auth()->id())->count() : 0;
+    $navCartItems = auth()->check() ? auth()->user()->cartItems()->with('product.images')->get()->filter(fn ($ci) => $ci->product && $ci->quantity > 0) : collect();
+    $navCartCount = auth()->check() ? $navCartItems->sum('quantity') : (session('cart') ? count(session('cart')) : 0);
+    $navWishlistCount = auth()->check() ? \App\Models\DanhSachYeuThich::where('user_id', auth()->id())->count() : 0;
     $navOrdersCount = auth()->check() ? auth()->user()->orders()->count() : 0;
-    $navCartItems = auth()->check() ? auth()->user()->cartItems()->with('product')->get() : collect();
     $navCartSubtotal = $navCartItems->sum(fn ($ci) => $ci->quantity * ($ci->product->price ?? 0));
-    $navNotifications = auth()->check() ? \App\Models\Notification::where('user_id', auth()->id())->latest()->take(5)->get() : collect();
-    $navUnreadNotifCount = auth()->check() ? \App\Models\Notification::where('user_id', auth()->id())->where('is_read', 0)->count() : 0;
+    $navNotifications = auth()->check() ? \App\Models\ThongBao::where('user_id', auth()->id())
+        ->orderByRaw('is_read ASC')
+        ->orderBy('created_at', 'desc')
+        ->take(5)
+        ->get() : collect();
+    $navUnreadNotifCount = auth()->check() ? \App\Models\ThongBao::where('user_id', auth()->id())->where('is_read', 0)->count() : 0;
 @endphp
 
 <!-- HEADER AREA START (header-5) -->
@@ -115,7 +119,7 @@
                                         @endif
                                         <li><a href="{{ route('account') }}"><i class="fas fa-user mr-1"></i> Tài khoản: {{ auth()->user()->name }}</a></li>
                                         <li><a href="{{ route('orders.index') }}" style="color: #d32f2f; font-weight: 600;"><i class="fas fa-box-open mr-1"></i> Sản phẩm đã mua ({{ $navOrdersCount }})</a></li>
-                                        <li><a href="{{ route('wishlist.index') }}"><i class="fas fa-heart mr-1"></i> Yêu thích ({{ $navWishlistCount }})</a></li>
+                                        <li><a href="{{ route('wishlist.index') }}"><i class="fas fa-heart mr-1"></i> Yêu thích (<span id="headerWishlistCountBadge">{{ $navWishlistCount }}</span>)</a></li>
                                         <li><a href="{{ route('logout.get') }}"><i class="fas fa-sign-out-alt mr-1"></i> Đăng xuất</a></li>
                                     @endguest
                                 </ul>
@@ -125,7 +129,7 @@
 
                     @auth
                     <!-- notification-bell -->
-                    <div class="ltn__drop-menu user-menu mr-2" style="position: relative;">
+                    <div class="ltn__drop-menu user-menu mr-2 notification-bell-wrapper {{ $navUnreadNotifCount > 0 ? 'unread-visible' : '' }}" style="position: relative;">
                         <ul>
                             <li>
                                 <a href="#" title="Thông báo của bạn" style="position: relative; display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; border-radius: 50%; background: #f8fafc; border: 1px solid #e2e8f0; color: #1e293b;">
@@ -134,27 +138,29 @@
                                         <span class="badge rounded-circle" style="position: absolute; top: -4px; right: -4px; font-size: 10px; min-width: 18px; height: 18px; padding: 2px 4px; background: #dc2626; color: #fff;">{{ $navUnreadNotifCount }}</span>
                                     @endif
                                 </a>
-                                <ul style="width: 320px; right: 0; left: auto; padding: 0; border-radius: 8px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.12); border: 1px solid #e2e8f0;">
+                                <ul class="notification-dropdown-panel" style="width: 320px; right: 0; left: auto; padding: 0; border-radius: 8px; overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.12); border: 1px solid #e2e8f0; background: #fff;">
                                     <li class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center" style="background: #fafafa;">
                                         <strong class="text-dark" style="font-size: 13.5px;"><i class="fa-solid fa-bell text-danger mr-1"></i> Thông báo duyệt đơn</strong>
                                         <span class="badge badge-light border text-danger" style="font-size: 11px;">{{ $navUnreadNotifCount }} chưa đọc</span>
                                     </li>
-                                    @forelse($navNotifications as $notif)
-                                        <li class="border-bottom" style="margin: 0;">
-                                            <a href="{{ $notif->link ?: route('orders.index') }}" class="px-3 py-2 d-block text-wrap" style="line-height: 1.4; background: {{ $notif->is_read ? '#ffffff' : '#fff5f5' }};">
-                                                <div class="font-weight-bold text-danger mb-1" style="font-size: 12.5px;">
-                                                    <i class="fa-solid fa-circle-check mr-1"></i> Thông báo từ Shop
-                                                </div>
-                                                <div class="text-dark small mb-1" style="font-size: 12px;">{{ $notif->message }}</div>
-                                                <small class="text-muted" style="font-size: 11px;"><i class="fa-solid fa-clock mr-1"></i> {{ $notif->created_at->diffForHumans() }}</small>
-                                            </a>
-                                        </li>
-                                    @empty
-                                        <li class="px-3 py-4 text-center text-muted small" style="margin: 0;">
-                                            <i class="fa-solid fa-bell-slash fa-2x mb-2 d-block text-muted"></i>
-                                            Chưa có thông báo duyệt đơn mới.
-                                        </li>
-                                    @endforelse
+                                    <div class="notification-list-scroll">
+                                        @forelse($navNotifications as $notif)
+                                            <li class="border-bottom" style="margin: 0;">
+                                                <a href="{{ $notif->link ?: route('orders.index') }}" class="px-3 py-2 d-block text-wrap" style="line-height: 1.4; background: {{ $notif->is_read ? '#ffffff' : '#fff5f5' }};">
+                                                    <div class="font-weight-bold text-danger mb-1" style="font-size: 12.5px;">
+                                                        <i class="fa-solid fa-circle-check mr-1"></i> Thông báo từ Shop
+                                                    </div>
+                                                    <div class="text-dark small mb-1" style="font-size: 12px;">{{ $notif->message }}</div>
+                                                    <small class="text-muted" style="font-size: 11px;"><i class="fa-solid fa-clock mr-1"></i> {{ $notif->created_at->diffForHumans() }}</small>
+                                                </a>
+                                            </li>
+                                        @empty
+                                            <li class="px-3 py-4 text-center text-muted small" style="margin: 0;">
+                                                <i class="fa-solid fa-bell-slash fa-2x mb-2 d-block text-muted"></i>
+                                                Chưa có thông báo duyệt đơn mới.
+                                            </li>
+                                        @endforelse
+                                    </div>
                                 </ul>
                             </li>
                         </ul>

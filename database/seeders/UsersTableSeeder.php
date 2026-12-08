@@ -47,7 +47,7 @@ class UsersTableSeeder extends Seeder
         ];
 
         foreach ($users as $user) {
-            \App\Models\User::firstOrCreate(
+            \App\Models\NguoiDung::firstOrCreate(
                 ['email' => $user['email']],
                 array_merge($user, [
                     'created_at' => now(),

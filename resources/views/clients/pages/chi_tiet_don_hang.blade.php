@@ -25,8 +25,10 @@
                                 <span class="badge-order-status-red"><i class="fa-solid fa-check-double mr-1"></i> Đã duyệt đơn & Đang đóng gói</span>
                             @elseif($order->status === 'shipping')
                                 <span class="badge-order-status-red"><i class="fa-solid fa-truck mr-1"></i> Đang giao hàng</span>
-                            @elseif($order->status === 'completed')
+                            @elseif($order->status === 'completed' && !$order->refunded_at)
                                 <span class="badge-order-status-red"><i class="fa-solid fa-circle-check mr-1"></i> Giao hàng thành công</span>
+                            @elseif($order->status === 'refunded' || $order->refunded_at)
+                                <span class="badge badge-info"><i class="fa-solid fa-money-bill-transfer mr-1"></i> Đã hoàn tiền</span>
                             @elseif($order->status === 'cancelled')
                                 <span class="badge-order-status-red" style="color: #991b1b !important; background:#fee2e2 !important; border-color:#fca5a5 !important;"><i class="fa-solid fa-circle-xmark mr-1"></i> Đơn đã hủy</span>
                             @endif
@@ -52,7 +54,7 @@
                                         </span>
                                     </div>
                                     <p class="mb-2 text-dark" style="font-size: 14.5px; line-height: 1.6;">
-                                        <strong style="color: #dc2626;">🙏 Lời cảm ơn từ Karate-Do Shop:</strong> Chân thành cảm ơn Quý khách <strong>{{ $order->shippingAddress->fullname ?? ($order->user->name ?? 'Quý khách') }}</strong> đã tin tưởng đặt mua võ phục và trang thiết bị võ thuật tại hệ thống của chúng tôi! Đơn hàng của bạn đã được nhân viên tiếp nhận, duyệt đơn và hiện đang được kiểm tra, đóng gói cẩn thận để chuẩn bị bàn giao cho đơn vị vận chuyển sớm nhất.
+                                        <strong style="color: #dc2626;">🙏 Lời cảm ơn từ Karate-Do Shop:</strong> Chân thành cảm ơn Quý khách <strong>{{ $order->shippingAddress->fullname ?? ($order->user->name ?? 'Quý khách') }}</strong> đã tin tưởng đặt mua võ phục và trang thiết bị võ thuật tại hệ thống của chúng tôi! Đơn hàng đã được duyệt và đang được kiểm tra, đóng gói cẩn thận để chuẩn bị bàn giao cho đơn vị vận chuyển sớm nhất.
                                     </p>
                                     <div class="d-flex flex-wrap align-items-center gap-3 text-muted small pt-2 border-top">
                                         <span><i class="fa-solid fa-business-time text-danger mr-1"></i> <strong>Ca trực xử lý:</strong> {{ $order->shift_name ?: 'Ca làm việc tiêu chuẩn' }}</span>
@@ -88,7 +90,7 @@
                                 </div>
                             </div>
                         </div>
-                    @elseif($order->status === 'completed')
+                    @elseif($order->status === 'completed' && !$order->refunded_at)
                         <div class="alert p-4 mb-4 rounded border" style="background: linear-gradient(135deg, #fff1f2 0%, #ffffff 100%); border: 2px solid #f87171 !important; box-shadow: 0 4px 15px rgba(220, 38, 38, 0.08);">
                             <div class="d-flex align-items-start">
                                 <div class="mr-3 d-none d-sm-block">
@@ -110,6 +112,11 @@
                                     </p>
                                 </div>
                             </div>
+                        </div>
+                    @elseif($order->status === 'refunded' || $order->refunded_at)
+                        <div class="alert alert-success p-4 mb-4 rounded border">
+                            <h5 class="font-weight-bold mb-2"><i class="fa-solid fa-circle-check mr-1"></i> Đơn hàng đã hoàn tiền</h5>
+                            <p class="mb-0">Shop đã nhận hàng hoàn và đã chuyển tiền lại cho bạn. Biên lai được hiển thị bên dưới.</p>
                         </div>
                     @elseif($order->status === 'pending')
                         <div class="alert p-4 mb-4 rounded border" style="background: linear-gradient(135deg, #fff7ed 0%, #ffffff 100%); border: 2px solid #fb923c !important; box-shadow: 0 4px 15px rgba(234, 88, 12, 0.08);">
@@ -156,7 +163,10 @@
                         <div class="col-md-6 mb-3">
                             <div class="p-3 border rounded bg-light h-100">
                                 <h6 class="font-weight-bold text-dark mb-2"><i class="fa fa-credit-card mr-1"></i> Thanh toán & Vận chuyển</h6>
-                                @php $pm = $order->payment->payment_method ?? 'COD'; @endphp
+                                @php
+                                    $pm = $order->payment->payment_method ?? 'COD';
+                                    $transferReference = ($order->payment->transfer_reference ?? null) ?: 'KARATE DH' . $order->id;
+                                @endphp
                                 <p class="mb-1">
                                     <strong>Phương thức:</strong> 
                                     @if(str_contains($pm, 'MoMo'))
@@ -174,16 +184,24 @@
                                     @endif
                                 </p>
                                 <p class="mb-1"><strong>Trạng thái thanh toán:</strong> 
-                                    @if($order->payment && $order->payment->status === 'completed')
+                                    @if($order->status === 'refunded' || $order->refunded_at || ($order->payment && $order->payment->status === 'refunded'))
+                                        <span class="badge badge-info px-2 py-1"><i class="fa fa-rotate-left mr-1"></i> Đã hoàn tiền</span>
+                                    @elseif($order->payment && $order->payment->status === 'completed')
                                         <span class="badge badge-success px-2 py-1"><i class="fa fa-check mr-1"></i> Đã thanh toán đầy đủ</span>
                                     @elseif($order->payment && $order->payment->status === 'failed')
-                                        <span class="badge badge-danger px-2 py-1"><i class="fa fa-times mr-1"></i> Thanh toán thất bại</span>
+                                        <span class="badge badge-danger px-2 py-1"><i class="fa fa-times mr-1"></i> {{ $order->payment->verification_message ? 'Ảnh thanh toán chưa khớp' : 'Thanh toán thất bại' }}</span>
                                     @elseif($order->payment && $order->payment->payment_proof)
-                                        <span class="badge badge-info px-2 py-1"><i class="fa fa-hourglass-half mr-1"></i> Đã gửi ảnh thanh toán - chờ admin xác nhận</span>
+                                        <span class="badge badge-danger px-2 py-1"><i class="fa fa-exclamation-circle mr-1"></i> Chưa xác nhận thanh toán</span>
                                     @else
                                         <span class="badge badge-warning text-dark px-2 py-1"><i class="fa fa-clock mr-1"></i> Chưa thanh toán</span>
                                     @endif
                                 </p>
+                                @if($order->payment && $order->payment->status === 'completed' && $order->payment->transfer_at)
+                                    <p class="mb-1">
+                                        <strong>Thời gian chuyển khoản:</strong>
+                                        {{ $order->payment->transfer_at->format('d/m/Y H:i') }}
+                                    </p>
+                                @endif
                                 @if($order->payment && $order->payment->transaction_id)
                                     <p class="mb-1">
                                         <strong>Mã giao dịch / Thẻ:</strong> 
@@ -205,6 +223,31 @@
                         </div>
                     </div>
 
+                    @if($order->payment && $order->payment->verification_message)
+                        <div class="alert {{ $order->payment->status !== 'completed' ? 'alert-danger' : 'alert-success' }} border shadow-sm">
+                            <div class="font-weight-bold mb-1">{{ $order->payment->verification_message }}</div>
+                            @if($order->payment->status !== 'completed' && (str_contains($pm, 'VietQR') || str_contains($pm, 'Banking')))
+                                @if($order->status !== 'cancelled')
+                                    <form action="{{ route('orders.confirm-payment', $order->id) }}" method="POST" enctype="multipart/form-data" class="mt-3">
+                                        @csrf
+                                        <label for="retryPaymentProof" class="small font-weight-bold">Chọn ảnh chuyển khoản mới:</label>
+                                        <div class="d-flex flex-wrap align-items-center">
+                                            <input type="file" id="retryPaymentProof" name="payment_proof" class="form-control-file mr-2 mb-2" accept="image/jpeg,image/png,image/webp" required>
+                                            <input type="datetime-local" name="transfer_at" class="form-control form-control-sm mr-2 mb-2" value="{{ old('transfer_at', optional($order->payment->transfer_at)->format('Y-m-d\TH:i')) }}" required>
+                                            <button type="submit" class="btn btn-sm btn-danger font-weight-bold mb-2">
+                                                <i class="fa-solid fa-rotate-right mr-1"></i> Gửi lại ảnh chuyển khoản
+                                            </button>
+                                        </div>
+                                        <small class="text-muted">Nhập ngày giờ đúng như trên bill chuyển khoản.</small>
+                                        @error('transfer_at')
+                                            <small class="d-block text-danger">{{ $message }}</small>
+                                        @enderror
+                                    </form>
+                                @endif
+                            @endif
+                        </div>
+                    @endif
+
                     @if($order->payment && $order->payment->status !== 'completed')
                         @php
                             $userPhone = $order->shippingAddress->phone ?? ($order->user->phone_number ?? '0967137200');
@@ -216,7 +259,7 @@
                                 <div class="row align-items-center">
                                     <div class="col-md-4 text-center mb-3 mb-md-0">
                                         <div class="p-2 border rounded bg-white shadow-sm d-inline-block" style="border-color: #fbcfe8 !important;">
-                                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=2|99|0967137200|DAU%20CAO%20THANH||0|0|{{ $order->total_price }}|KARATE%20DH{{ $order->id }}|transfer_p2p" alt="Mã MoMo QR Đơn #{{ $order->id }}" class="img-fluid rounded" style="max-height: 220px;">
+                                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=2|99|0967137200|DAU%20CAO%20THANH||0|0|{{ $order->total_price }}|{{ urlencode($transferReference) }}|transfer_p2p" alt="Mã MoMo QR Đơn #{{ $order->id }}" class="img-fluid rounded" style="max-height: 220px;">
                                         </div>
                                         <div class="small mt-2 font-weight-bold" style="color: #d82d8b;">
                                             <i class="fa-solid fa-camera mr-1"></i> Mở App MoMo quét mã thanh toán
@@ -241,8 +284,8 @@
                                             </li>
                                             <li>
                                                 <strong>Lời nhắn chuyển MoMo:</strong> 
-                                                <span class="badge badge-warning text-dark font-weight-bold" style="font-size: 13px;">KARATE DH{{ $order->id }}</span>
-                                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 ml-2" style="font-size: 11px;" onclick="copyText('KARATE DH{{ $order->id }}', this)"><i class="far fa-copy"></i> Chép lời nhắn</button>
+                                                <span class="badge badge-warning text-dark font-weight-bold" style="font-size: 13px;">{{ $transferReference }}</span>
+                                                <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 ml-2" style="font-size: 11px;" onclick="copyText(@json($transferReference), this)"><i class="far fa-copy"></i> Chép lời nhắn</button>
                                             </li>
                                         </ul>
                                         <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
@@ -284,7 +327,7 @@
                                 <div class="row align-items-center">
                                     <div class="col-md-4 text-center mb-3 mb-md-0">
                                         <div class="p-2 border rounded bg-white shadow-sm d-inline-block" style="border-color: #bfdbfe !important;">
-                                            <img src="https://img.vietqr.io/image/MB-04223320042004-compact2.png?amount={{ $order->total_price }}&addInfo=VNPAY%20KARATE%20DH{{ $order->id }}&accountName=DAU%20CAO%20THANH" onerror="this.src='{{ asset('assets/clients/img/vietqr_mb.png') }}'" alt="Mã VNPAY QR Đơn #{{ $order->id }}" class="img-fluid rounded" style="max-height: 220px;">
+                                            <img src="https://img.vietqr.io/image/MB-04223320042004-compact2.png?amount={{ $order->total_price }}&addInfo={{ urlencode('VNPAY ' . $transferReference) }}&accountName=DAU%20CAO%20THANH" onerror="this.src='{{ asset('assets/clients/img/vietqr_mb.png') }}'" alt="Mã VNPAY QR Đơn #{{ $order->id }}" class="img-fluid rounded" style="max-height: 220px;">
                                         </div>
                                         <div class="small text-primary mt-2 font-weight-bold">
                                             <i class="fa-solid fa-qrcode mr-1"></i> Quét mã qua VNPAY hoặc App Ngân Hàng
@@ -300,7 +343,7 @@
                                         </div>
                                         <ul class="list-unstyled small mb-3 text-dark" style="line-height: 2;">
                                             <li><strong>Số tiền:</strong> <span class="font-weight-bold text-danger font-size-16">{{ number_format($order->total_price, 0, ',', '.') }} ₫</span></li>
-                                            <li><strong>Cú pháp thanh toán:</strong> <span class="badge badge-info text-white font-weight-bold">VNPAY KARATE DH{{ $order->id }}</span></li>
+                                            <li><strong>Cú pháp thanh toán:</strong> <span class="badge badge-info text-white font-weight-bold">VNPAY {{ $transferReference }}</span></li>
                                         </ul>
                                         <button type="button" class="btn btn-sm btn-outline-primary font-weight-bold" data-toggle="collapse" data-target="#confirmVnpayCollapse">
                                             <i class="fa-solid fa-circle-check mr-1"></i> Đã thanh toán VNPAY? Gửi mã giao dịch
@@ -326,7 +369,7 @@
                                 <div class="row align-items-center">
                                     <div class="col-md-4 text-center mb-3 mb-md-0">
                                         <div class="p-2 border rounded bg-white shadow-sm d-inline-block" style="border-color: #bae6fd !important;">
-                                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=https://zalopay.vn/pay?phone=0967137200&amount={{ $order->total_price }}&note=KARATE%20DH{{ $order->id }}" alt="Mã ZaloPay QR" class="img-fluid rounded" style="max-height: 220px;">
+                                            <img src="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=https://zalopay.vn/pay?phone=0967137200&amount={{ $order->total_price }}&note={{ urlencode($transferReference) }}" alt="Mã ZaloPay QR" class="img-fluid rounded" style="max-height: 220px;">
                                         </div>
                                         <div class="small mt-2 font-weight-bold" style="color: #008fe5;">
                                             <i class="fa-solid fa-camera mr-1"></i> Mở Zalo / ZaloPay quét mã
@@ -340,7 +383,7 @@
                                             <li><strong>Chủ ví ZaloPay:</strong> <span class="text-uppercase font-weight-bold">ĐẬU CAO THÀNH</span></li>
                                             <li><strong>Số ZaloPay:</strong> <span class="font-weight-bold text-info font-size-16">0967137200</span> <button type="button" class="btn btn-sm btn-outline-info py-0 px-2 ml-2" onclick="copyText('0967137200', this)">Chép</button></li>
                                             <li><strong>Số tiền:</strong> <span class="font-weight-bold text-danger font-size-16">{{ number_format($order->total_price, 0, ',', '.') }} ₫</span></li>
-                                            <li><strong>Nội dung:</strong> <span class="badge badge-warning text-dark font-weight-bold">KARATE DH{{ $order->id }}</span></li>
+                                            <li><strong>Nội dung:</strong> <span class="badge badge-warning text-dark font-weight-bold">{{ $transferReference }}</span></li>
                                         </ul>
                                         <button type="button" class="btn btn-sm btn-outline-info font-weight-bold" data-toggle="collapse" data-target="#confirmZaloCollapse">
                                             <i class="fa-solid fa-circle-check mr-1"></i> Đã chuyển ZaloPay? Gửi mã xác nhận
@@ -364,7 +407,7 @@
                             <div class="alert alert-danger border-danger p-3 mb-4 bg-white rounded shadow-sm" style="border: 2px solid #ef4444;">
                                 <div class="row align-items-center">
                                     <div class="col-md-4 text-center mb-3 mb-md-0">
-                                        <img src="https://img.vietqr.io/image/MB-04223320042004-compact2.png?amount={{ $order->total_price }}&addInfo=KARATE%20DH{{ $order->id }}&accountName=DAU%20CAO%20THANH" onerror="this.src='{{ asset('assets/clients/img/vietqr_mb.png') }}'" alt="Mã VietQR MBBank" class="img-fluid rounded border p-1" style="max-height: 220px;">
+                                        <img src="https://img.vietqr.io/image/MB-04223320042004-compact2.png?amount={{ $order->total_price }}&addInfo={{ urlencode($transferReference) }}&accountName=DAU%20CAO%20THANH" onerror="this.src='{{ asset('assets/clients/img/vietqr_mb.png') }}'" alt="Mã VietQR MBBank" class="img-fluid rounded border p-1" style="max-height: 220px;">
                                     </div>
                                     <div class="col-md-8">
                                         <h6 class="font-weight-bold text-danger mb-2">
@@ -375,7 +418,7 @@
                                             <li><strong>Chủ tài khoản:</strong> DAU CAO THANH</li>
                                             <li><strong>Số tài khoản:</strong> <span class="font-weight-bold text-danger font-size-16">04223320042004</span> <button type="button" class="btn btn-sm btn-outline-danger py-0 px-2 ml-1" onclick="copyText('04223320042004', this)">Chép STK</button></li>
                                             <li><strong>Số tiền:</strong> <span class="font-weight-bold text-danger">{{ number_format($order->total_price, 0, ',', '.') }} ₫</span></li>
-                                            <li><strong>Nội dung chuyển khoản:</strong> <span class="badge badge-warning text-dark font-weight-bold">KARATE DH{{ $order->id }}</span> <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 ml-1" onclick="copyText('KARATE DH{{ $order->id }}', this)">Chép nội dung</button></li>
+                                            <li><strong>Nội dung chuyển khoản:</strong> <span class="badge badge-warning text-dark font-weight-bold">{{ $transferReference }}</span> <button type="button" class="btn btn-sm btn-outline-dark py-0 px-2 ml-1" onclick="copyText(@json($transferReference), this)">Chép nội dung</button></li>
                                         </ul>
                                         <div class="mt-2">
                                             <button type="button" class="btn btn-sm btn-outline-danger font-weight-bold" data-toggle="collapse" data-target="#confirmBankCollapse">
@@ -400,8 +443,13 @@
                                         </div>
                                         <div class="form-group mb-2">
                                             <label class="small font-weight-bold">Ảnh xác nhận thanh toán:</label>
-                                            <input type="file" name="payment_proof" class="form-control-file" accept="image/jpeg,image/png,image/webp">
+                                            <input type="file" name="payment_proof" class="form-control-file" accept="image/jpeg,image/png,image/webp" onchange="document.getElementById('bankTransferAt').required = this.files.length > 0;">
+                                            <label class="small font-weight-bold mt-2">Ngày giờ chuyển khoản ghi trên bill:</label>
+                                            <input type="datetime-local" id="bankTransferAt" name="transfer_at" class="form-control form-control-sm" value="{{ old('transfer_at') }}">
                                             <small class="text-muted">Nhập mã giao dịch hoặc chọn ảnh biên lai (tối đa 5MB).</small>
+                                            @error('transfer_at')
+                                                <small class="d-block text-danger">{{ $message }}</small>
+                                            @enderror
                                         </div>
                                         <button type="submit" class="btn btn-sm btn-danger font-weight-bold">Gửi xác nhận</button>
                                     </form>
@@ -432,6 +480,63 @@
                                 </div>
                             </div>
                         @endif
+                    @endif
+
+                    @if($order->status === 'shipping')
+                        <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap">
+                            <span>Đã nhận được sản phẩm? Hãy xác nhận để nhân viên phụ trách được thông báo.</span>
+                            <form action="{{ route('orders.confirm-received', $order) }}" method="POST">
+                                @csrf
+                                <button type="submit" class="btn btn-success font-weight-bold" onclick="return confirm('Xác nhận bạn đã nhận được đầy đủ sản phẩm của đơn hàng này?')">
+                                    <i class="fa-solid fa-box-open mr-1"></i> Đã nhận được đơn
+                                </button>
+                            </form>
+                        </div>
+                    @elseif($order->customer_received_at)
+                        <div class="alert alert-success">
+                            <i class="fa-solid fa-check-circle mr-1"></i>
+                            Bạn đã xác nhận nhận được sản phẩm vào {{ $order->customer_received_at->format('d/m/Y H:i') }}.
+                        </div>
+                    @endif
+
+                    @if($order->refunded_at || $order->status === 'refunded')
+                        <div class="alert alert-success">
+                            <strong><i class="fa-solid fa-circle-check mr-1"></i> Đã hoàn tiền · Shop đã nhận hàng hoàn</strong>
+                            <p class="mb-1 mt-1">Số tiền hoàn: <strong>{{ number_format((float) $order->refund_amount, 0, ',', '.') }} ₫</strong></p>
+                            <p class="mb-2">Thời gian chuyển khoản: {{ $order->refunded_at->format('d/m/Y H:i') }}</p>
+                            @if($order->refund_proof_image)
+                                <a href="{{ asset('storage/' . $order->refund_proof_image) }}" target="_blank" rel="noopener">
+                                    <img src="{{ asset('storage/' . $order->refund_proof_image) }}" alt="Biên lai hoàn tiền đơn #{{ $order->id }}" class="img-fluid rounded border" style="max-height: 360px; object-fit: contain;">
+                                </a>
+                            @endif
+                        </div>
+                    @elseif($order->return_requested_at)
+                        <div class="alert {{ $order->refunded_at ? 'alert-success' : 'alert-warning' }}">
+                            <strong><i class="fa-solid fa-rotate-left mr-1"></i> Đã gửi yêu cầu hoàn hàng</strong>
+                            <p class="mb-0 mt-1">Shop đã nhận được lý do và ảnh bạn gửi. Quản trị viên đang kiểm tra và xử lý yêu cầu.</p>
+                        </div>
+                    @elseif($order->status === 'completed')
+                        <form action="{{ route('orders.return-request', $order) }}" method="POST" enctype="multipart/form-data" class="p-3 mb-4 border rounded bg-light">
+                            @csrf
+                            <h5 class="font-weight-bold text-danger"><i class="fa-solid fa-rotate-left mr-1"></i> Yêu cầu hoàn hàng</h5>
+                            <p class="small text-muted">Mô tả tình trạng sản phẩm, gửi ảnh minh chứng và ảnh mã QR nhận tiền hoàn. Shop sẽ kiểm tra trước khi xử lý hoàn tiền.</p>
+                            <div class="form-group">
+                                <label class="font-weight-bold" for="returnReasonDetail">Lý do yêu cầu hoàn hàng</label>
+                                <textarea id="returnReasonDetail" name="return_reason" class="form-control" rows="3" maxlength="2000" required placeholder="Nêu rõ vấn đề của sản phẩm/đơn hàng">{{ old('return_reason') }}</textarea>
+                            </div>
+                            <div class="form-group">
+                                <label class="font-weight-bold" for="returnPhotoDetail">Ảnh sản phẩm/đơn hàng bị vấn đề</label>
+                                <input id="returnPhotoDetail" type="file" name="return_damage_photo" class="form-control-file" accept="image/*" capture="environment" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="font-weight-bold" for="refundQrDetail">Ảnh mã QR nhận tiền hoàn</label>
+                                <input id="refundQrDetail" type="file" name="refund_qr_image" class="form-control-file" accept="image/*" capture="environment" required>
+                            </div>
+                            <small class="d-block text-muted mb-3">Mỗi ảnh tối đa 5 MB.</small>
+                            <button type="submit" class="btn btn-danger font-weight-bold">
+                                <i class="fa-solid fa-paper-plane mr-1"></i> Gửi yêu cầu hoàn hàng
+                            </button>
+                        </form>
                     @endif
 
                     <!-- Items Table -->

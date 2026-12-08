@@ -51,7 +51,7 @@
                             <a href="{{ route('wishlist.index') }}" title="Yêu thích">
                                 <span class="utilize-btn-icon">
                                     <i class="far fa-heart"></i>
-                                    <sup>{{ $navWishlistCount ?? 0 }}</sup>
+                                    <sup id="mobileWishlistCountBadge">{{ $navWishlistCount ?? 0 }}</sup>
                                 </span>
                                 Yêu thích
                             </a>

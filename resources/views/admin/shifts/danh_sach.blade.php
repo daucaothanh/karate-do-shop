@@ -8,11 +8,11 @@
         <h3><i class="fa-solid fa-business-time text-danger mr-2"></i> QUẢN LÝ CA LÀM VIỆC & CHẤM CÔNG NHÂN VIÊN</h3>
     </div>
     <div class="title_right text-right">
-        @if(auth('admin')->user()->isAdmin())
-            <a href="{{ route('admin.shifts.payroll') }}" class="btn btn-primary">Ngày công & Lương tháng</a>
-        @endif
+        <a href="{{ route('admin.shifts.payroll') }}" class="btn btn-primary">
+            {{ auth('admin')->user()->isAdmin() ? 'Ngày công & Lương tháng' : 'Lương của tôi' }}
+        </a>
         <a href="{{ route('admin.shifts.export', request()->query()) }}" class="btn btn-outline-success font-weight-bold">
-            <i class="fa-solid fa-file-excel mr-1"></i> Xuất file Excel / CSV
+            <i class="fa-solid fa-file-excel mr-1"></i> Xuất file Excel
         </a>
     </div>
 </div>
@@ -39,6 +39,22 @@
                         <div class="small text-muted">Bắt đầu check-in lúc: <strong>{{ $currentWorkLog->check_in_at ? $currentWorkLog->check_in_at->format('H:i:s - d/m/Y') : 'N/A' }}</strong></div>
                         <div class="small text-muted">Thời gian đã trực: <strong class="text-dark">{{ $currentWorkLog->duration_formatted }}</strong></div>
                         <div class="small text-muted">Đơn hàng đã xử lý trong ca: <strong class="text-primary">{{ $currentWorkLog->orders_handled_count }} đơn</strong> ({{ number_format($currentWorkLog->total_revenue_handled, 0, ',', '.') }} ₫)</div>
+                        @if($currentLateMinutes > 0)
+                            @php
+                                $lateHours = intdiv($currentLateMinutes, 60);
+                                $lateRemainderMinutes = $currentLateMinutes % 60;
+                            @endphp
+                            <div class="alert alert-warning mt-2 mb-0 py-2 small">
+                                <i class="fa-solid fa-triangle-exclamation mr-1"></i>
+                                Bạn đi muộn
+                                @if($lateHours > 0) <strong>{{ $lateHours }} giờ</strong> @endif
+                                <strong>{{ $lateRemainderMinutes }} phút</strong> so với giờ bắt đầu ca.
+                            </div>
+                        @endif
+                        <div class="small text-muted mt-2">
+                            <i class="fa-solid fa-circle-info mr-1"></i>
+                            Hệ thống sẽ tự động kết thúc ca sau 4 giờ kể từ lúc check-in nếu bạn chưa check-out.
+                        </div>
                     </div>
 
                     <!-- Checkout Form Button -->
@@ -49,7 +65,7 @@
                     @php
                         $user = auth()->user();
                         $canCheckIn = $user ? $user->canOperateInCurrentShift() : false;
-                        $curShiftName = \App\Models\WorkShift::getCurrentShiftName();
+                        $curShiftName = \App\Models\CaLamViec::getCurrentShiftName();
                         $myShiftName = $todayAssignedShift ? $todayAssignedShift->name : 'Chưa phân ca';
                     @endphp
 
@@ -179,6 +195,7 @@
                     <tr>
                         @if(auth()->user() && auth()->user()->isAdmin())<th>Nhân viên</th>@endif
                         <th>Ngày làm</th>
+                        <th>Thời gian gửi</th>
                         <th>Ca hiện tại</th>
                         <th>Xin đổi sang</th>
                         <th>Lý do</th>
@@ -193,6 +210,7 @@
                                 <td class="font-weight-bold">{{ $changeRequest->user->name ?? 'N/A' }}</td>
                             @endif
                             <td>{{ $changeRequest->work_date->format('d/m/Y') }}</td>
+                            <td>{{ $changeRequest->created_at->format('d/m/Y H:i') }}</td>
                             <td>{{ $changeRequest->currentShift->name ?? 'Chưa phân ca' }}</td>
                             <td class="font-weight-bold text-primary">{{ $changeRequest->requestedShift->name ?? 'N/A' }}</td>
                             <td>{{ $changeRequest->reason }}</td>
@@ -227,7 +245,7 @@
                             @endif
                         </tr>
                     @empty
-                        <tr><td colspan="{{ auth()->user() && auth()->user()->isAdmin() ? 7 : 6 }}" class="text-center text-muted py-3">Chưa có yêu cầu đổi ca.</td></tr>
+                        <tr><td colspan="{{ auth()->user() && auth()->user()->isAdmin() ? 8 : 7 }}" class="text-center text-muted py-3">Chưa có yêu cầu đổi ca.</td></tr>
                     @endforelse
                 </tbody>
             </table>
@@ -318,6 +336,14 @@
                     </td>
                     <td>
                         <small class="text-muted"><i class="fa-regular fa-clock mr-1"></i> {{ $log->check_in_at ? $log->check_in_at->format('H:i - d/m/Y') : ($log->login_at ? $log->login_at->format('H:i - d/m/Y') : 'N/A') }}</small>
+                        @if($log->check_in_photo_path && (auth('admin')->user()->isAdmin() || (int) $log->user_id === (int) auth('admin')->id()))
+                            <div>
+                                <a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($log->check_in_photo_path) }}"
+                                   target="_blank" rel="noopener noreferrer" class="small">
+                                    <i class="fa-solid fa-camera mr-1"></i>Xem ảnh check-in
+                                </a>
+                            </div>
+                        @endif
                     </td>
                     <td>
                         @if($log->check_out_at)
@@ -382,7 +408,7 @@
 <div class="modal fade" id="checkInModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
-            <form action="{{ route('admin.shifts.checkin') }}" method="POST">
+            <form id="checkInForm" action="{{ route('admin.shifts.checkin') }}" method="POST" enctype="multipart/form-data">
                 @csrf
                 <div class="modal-header bg-dark text-white">
                     <h5 class="modal-title"><i class="fa-solid fa-fingerprint mr-1"></i> Bắt đầu ca làm việc (Check-in)</h5>
@@ -410,10 +436,32 @@
                         <label class="font-weight-bold">Ghi chú đầu ca:</label>
                         <textarea name="note" class="form-control" rows="3" placeholder="Ví dụ: Nhận ca từ bạn Nam, kiểm tra tồn kho võ phục Kata size 4, kiểm tra 5 đơn chờ xác nhận..."></textarea>
                     </div>
+                    <div class="form-group">
+                        <label class="font-weight-bold">Ảnh xác nhận khuôn mặt <span class="text-danger">*</span></label>
+                        <p class="small text-muted">Ảnh chỉ dùng làm minh chứng chấm công; hệ thống không tự động nhận diện danh tính. Camera chỉ bật khi bạn nhấn nút bên dưới.</p>
+                        <div class="text-center mb-2">
+                            <video id="checkInCamera" class="w-100 rounded border" autoplay playsinline style="display:none; max-height:320px; object-fit:cover;"></video>
+                            <canvas id="checkInCanvas" style="display:none;"></canvas>
+                            <img id="checkInPreview" class="w-100 rounded border" alt="Ảnh xác nhận check-in" style="display:none; max-height:320px; object-fit:contain;">
+                        </div>
+                        <div id="cameraMessage" class="small mb-2" role="status" aria-live="polite"></div>
+                        <input type="file" id="facePhotoInput" name="face_photo" accept="image/jpeg,image/png,image/webp" class="d-none">
+                        <button type="button" id="startCheckInCamera" class="btn btn-outline-primary btn-sm">
+                            <i class="fa-solid fa-camera mr-1"></i>Mở camera
+                        </button>
+                        <button type="button" id="captureCheckInPhoto" class="btn btn-primary btn-sm" disabled>
+                            <i class="fa-solid fa-camera-retro mr-1"></i>Chụp ảnh
+                        </button>
+                        <button type="button" id="retakeCheckInPhoto" class="btn btn-outline-secondary btn-sm" style="display:none;">Chụp lại</button>
+                    </div>
+                    <div class="form-check">
+                        <input type="checkbox" class="form-check-input" id="facePhotoConsent" name="face_photo_consent" value="1" required>
+                        <label class="form-check-label small" for="facePhotoConsent">Tôi đồng ý chụp và lưu ảnh này làm minh chứng chấm công.</label>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
-                    <button type="submit" class="btn btn-karate font-weight-bold">Xác nhận Bắt đầu ca</button>
+                    <button type="submit" id="submitCheckIn" class="btn btn-karate font-weight-bold" disabled>Xác nhận Bắt đầu ca</button>
                 </div>
             </form>
         </div>
@@ -463,5 +511,133 @@
     }
     setInterval(updateLiveClock, 1000);
     updateLiveClock();
+
+    (function () {
+        const modal = document.getElementById('checkInModal');
+        const video = document.getElementById('checkInCamera');
+        const canvas = document.getElementById('checkInCanvas');
+        const preview = document.getElementById('checkInPreview');
+        const photoInput = document.getElementById('facePhotoInput');
+        const message = document.getElementById('cameraMessage');
+        const startButton = document.getElementById('startCheckInCamera');
+        const captureButton = document.getElementById('captureCheckInPhoto');
+        const retakeButton = document.getElementById('retakeCheckInPhoto');
+        const consent = document.getElementById('facePhotoConsent');
+        const submitButton = document.getElementById('submitCheckIn');
+        let cameraStream = null;
+        let previewUrl = null;
+
+        function updateSubmitState() {
+            submitButton.disabled = !photoInput.files.length || !consent.checked;
+        }
+
+        function stopCamera() {
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(function (track) {
+                    track.stop();
+                });
+                cameraStream = null;
+            }
+            video.srcObject = null;
+            video.style.display = 'none';
+            captureButton.disabled = true;
+        }
+
+        function clearPhoto() {
+            photoInput.value = '';
+            preview.style.display = 'none';
+            preview.removeAttribute('src');
+            retakeButton.style.display = 'none';
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+            updateSubmitState();
+        }
+
+        startButton.addEventListener('click', async function () {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                message.className = 'small mb-2 text-danger';
+                message.textContent = 'Trình duyệt không hỗ trợ camera. Hãy dùng trình duyệt mới trên HTTPS hoặc localhost.';
+                return;
+            }
+
+            stopCamera();
+            clearPhoto();
+            message.className = 'small mb-2 text-muted';
+            message.textContent = 'Đang yêu cầu quyền truy cập camera...';
+
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    audio: false,
+                    video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } }
+                });
+                video.srcObject = cameraStream;
+                video.style.display = 'block';
+                captureButton.disabled = false;
+                message.textContent = 'Căn khuôn mặt trong khung hình rồi nhấn Chụp ảnh.';
+            } catch (error) {
+                message.className = 'small mb-2 text-danger';
+                message.textContent = 'Không mở được camera. Vui lòng cấp quyền camera cho trình duyệt và thử lại.';
+            }
+        });
+
+        captureButton.addEventListener('click', function () {
+            if (!video.videoWidth || !video.videoHeight) {
+                message.className = 'small mb-2 text-danger';
+                message.textContent = 'Camera chưa sẵn sàng. Vui lòng đợi một chút rồi thử lại.';
+                return;
+            }
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(function (blob) {
+                if (!blob) {
+                    message.className = 'small mb-2 text-danger';
+                    message.textContent = 'Không tạo được ảnh. Vui lòng chụp lại.';
+                    return;
+                }
+
+                const file = new File([blob], 'check-in.jpg', { type: 'image/jpeg' });
+                const transfer = new DataTransfer();
+                transfer.items.add(file);
+                photoInput.files = transfer.files;
+                clearPhotoPreview();
+                previewUrl = URL.createObjectURL(blob);
+                preview.src = previewUrl;
+                preview.style.display = 'block';
+                video.style.display = 'none';
+                captureButton.disabled = true;
+                retakeButton.style.display = 'inline-block';
+                message.className = 'small mb-2 text-success';
+                message.textContent = 'Đã chụp ảnh. Ảnh sẽ được lưu cùng nhật ký check-in.';
+                stopCamera();
+                updateSubmitState();
+            }, 'image/jpeg', 0.85);
+        });
+
+        function clearPhotoPreview() {
+            if (previewUrl) {
+                URL.revokeObjectURL(previewUrl);
+                previewUrl = null;
+            }
+        }
+
+        retakeButton.addEventListener('click', function () {
+            clearPhoto();
+            message.className = 'small mb-2 text-muted';
+            message.textContent = 'Nhấn Mở camera để chụp lại ảnh.';
+        });
+
+        consent.addEventListener('change', updateSubmitState);
+        window.jQuery(modal).on('hidden.bs.modal', function () {
+            stopCamera();
+            clearPhoto();
+            consent.checked = false;
+            message.textContent = '';
+            message.className = 'small mb-2';
+        });
+    })();
 </script>
 @endpush

@@ -31,4 +31,10 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'tesseract' => [
+        'binary' => env('TESSERACT_BINARY', PHP_OS_FAMILY === 'Windows'
+            ? rtrim(env('LOCALAPPDATA', ''), '\\') . '\\Programs\\Tesseract-OCR\\tesseract.exe'
+            : 'tesseract'),
+    ],
+
 ];

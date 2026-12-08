@@ -137,7 +137,7 @@
                                         <li>
                                             <div class="ltn__journey-history-item-info clearfix">
                                                 <div class="ltn__journey-history-img">
-                                                    <img src="img/service/history-1.jpg" alt="#">
+                                                    <img src="{{ asset('assets/clients/img/service/4.jpg') }}" alt="Nhân viên tư vấn nhu cầu sản phẩm Karate-Do">
                                                 </div>
                                                 <div class="ltn__journey-history-info">
                                                     <h3>Tiếp nhận nhu cầu</h3>
@@ -152,7 +152,7 @@
                                         <li>
                                             <div class="ltn__journey-history-item-info clearfix">
                                                 <div class="ltn__journey-history-img">
-                                                    <img src="img/service/history-1.jpg" alt="#">
+                                                    <img src="{{ asset('assets/clients/img/service/3.jpg') }}" alt="Tư vấn dụng cụ Karate-Do">
                                                 </div>
                                                 <div class="ltn__journey-history-info">
                                                     <h3>Tư vấn sản phẩm</h3>
@@ -167,7 +167,7 @@
                                         <li>
                                             <div class="ltn__journey-history-item-info clearfix">
                                                 <div class="ltn__journey-history-img">
-                                                    <img src="img/service/history-1.jpg" alt="#">
+                                                    <img src="{{ asset('assets/clients/img/service/6.jpg') }}" alt="Chuẩn bị sản phẩm Karate-Do trong kho">
                                                 </div>
                                                 <div class="ltn__journey-history-info">
                                                     <h3>Chuẩn bị đơn hàng</h3>
@@ -182,7 +182,7 @@
                                         <li>
                                             <div class="ltn__journey-history-item-info clearfix">
                                                 <div class="ltn__journey-history-img">
-                                                    <img src="img/service/history-1.jpg" alt="#">
+                                                    <img src="{{ asset('assets/clients/img/service/5.jpg') }}" alt="Đóng gói đơn hàng võ phục và dụng cụ Karate-Do">
                                                 </div>
                                                 <div class="ltn__journey-history-info">
                                                     <h3>Giao hàng nhanh</h3>
@@ -197,7 +197,7 @@
                                         <li>
                                             <div class="ltn__journey-history-item-info clearfix">
                                                 <div class="ltn__journey-history-img">
-                                                    <img src="img/service/history-1.jpg" alt="#">
+                                                    <img src="{{ asset('assets/clients/img/service/1.jpg') }}" alt="Hỗ trợ khách hàng với võ phục Karate-Do">
                                                 </div>
                                                 <div class="ltn__journey-history-info">
                                                     <h3>Hỗ trợ sau mua</h3>

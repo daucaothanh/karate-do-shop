@@ -49,14 +49,16 @@
                         </div>
 
                         <div class="col-md-6 form-group mb-3">
-                            <label class="font-weight-bold">Số điện thoại liên hệ:</label>
-                            <input type="text" name="phone_number" class="form-control" placeholder="09xxxxxxxx" value="{{ old('phone_number') }}">
+                            <label class="font-weight-bold">Số điện thoại liên hệ <span class="text-danger">*</span>:</label>
+                            <input type="text" name="phone_number" class="form-control @error('phone_number') is-invalid @enderror" placeholder="09xxxxxxxx" value="{{ old('phone_number') }}" required>
+                            @error('phone_number') <span class="text-danger small">{{ $message }}</span> @enderror
                         </div>
                     </div>
 
                     <div class="form-group mb-3">
-                        <label class="font-weight-bold">Địa chỉ cư trú:</label>
-                        <input type="text" name="address" class="form-control" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố..." value="{{ old('address') }}">
+                        <label class="font-weight-bold">Địa chỉ cư trú <span class="text-danger">*</span>:</label>
+                        <input type="text" name="address" class="form-control @error('address') is-invalid @enderror" placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố..." value="{{ old('address') }}" required>
+                        @error('address') <span class="text-danger small">{{ $message }}</span> @enderror
                     </div>
                 </div>
 
@@ -67,44 +69,50 @@
 
                         <div class="form-group mb-3">
                             <label class="font-weight-bold">Vai trò trong hệ thống <span class="text-danger">*</span>:</label>
-                            <select name="role_id" class="form-control font-weight-bold" required>
+                            <select name="role_id" id="userRoleSelect" class="form-control font-weight-bold @error('role_id') is-invalid @enderror" required>
+                                <option value="" disabled {{ old('role_id') ? '' : 'selected' }}>-- Chọn vai trò --</option>
                                 @foreach($roles as $role)
-                                    <option value="{{ $role->id }}" {{ old('role_id', 2) == $role->id ? 'selected' : '' }}>
+                                    <option value="{{ $role->id }}" data-role="{{ $role->name }}" {{ old('role_id') == $role->id ? 'selected' : '' }}>
                                         {{ $role->name === 'admin' ? '🛡️ Quản trị viên (Admin - Toàn quyền)' : ($role->name === 'staff' ? '👔 Nhân viên bán hàng (Staff)' : '👤 Khách hàng (Customer)') }}
                                     </option>
                                 @endforeach
                             </select>
+                            @error('role_id') <span class="text-danger small">{{ $message }}</span> @enderror
                         </div>
 
                         <div class="form-group mb-3">
-                            <label class="font-weight-bold">Ca làm việc cố định (Dành cho nhân viên):</label>
-                            <select name="default_shift_id" class="form-control">
-                                <option value="">-- Không cố định / Admin --</option>
+                            <label class="font-weight-bold" id="defaultShiftLabel">Ca làm việc cố định (Dành cho nhân viên):</label>
+                            <select name="default_shift_id" id="defaultShiftSelect" class="form-control @error('default_shift_id') is-invalid @enderror">
+                                <option value="">-- Chọn ca làm việc --</option>
                                 @foreach($shifts as $shift)
                                     <option value="{{ $shift->id }}" {{ old('default_shift_id') == $shift->id ? 'selected' : '' }}>
                                         ⏰ {{ $shift->name }} ({{ \Carbon\Carbon::parse($shift->start_time)->format('H:i') }} - {{ \Carbon\Carbon::parse($shift->end_time)->format('H:i') }})
                                     </option>
                                 @endforeach
                             </select>
+                            @error('default_shift_id') <span class="text-danger small">{{ $message }}</span> @enderror
                             <small class="text-muted d-block mt-1"><i class="fa-solid fa-circle-info"></i> Nhân viên chỉ có quyền chấm công và duyệt đơn khi đúng ca này.</small>
                         </div>
 
                         <div class="form-group mb-0">
-                            <label class="font-weight-bold">Trạng thái tài khoản:</label>
-                            <select name="status" class="form-control">
-                                <option value="active" {{ old('status', 'active') === 'active' ? 'selected' : '' }}>✅ Hoạt động ngay</option>
+                            <label class="font-weight-bold">Trạng thái tài khoản <span class="text-danger">*</span>:</label>
+                            <select name="status" class="form-control @error('status') is-invalid @enderror" required>
+                                <option value="" disabled {{ old('status') ? '' : 'selected' }}>-- Chọn trạng thái --</option>
+                                <option value="active" {{ old('status') === 'active' ? 'selected' : '' }}>✅ Hoạt động ngay</option>
                                 <option value="pending" {{ old('status') === 'pending' ? 'selected' : '' }}>⏳ Chờ kích hoạt</option>
                                 <option value="banned" {{ old('status') === 'banned' ? 'selected' : '' }}>🚫 Tạm khóa</option>
                             </select>
+                            @error('status') <span class="text-danger small">{{ $message }}</span> @enderror
                         </div>
                     </div>
 
                     <div class="card p-3 bg-light border">
-                        <h6 class="font-weight-bold text-dark mb-2"><i class="fa-solid fa-image text-info mr-1"></i> Ảnh đại diện (Avatar)</h6>
+                        <h6 class="font-weight-bold text-dark mb-2"><i class="fa-solid fa-image text-info mr-1"></i> Ảnh đại diện (Avatar) <span class="text-danger">*</span></h6>
                         <div class="custom-file mb-3">
-                            <input type="file" name="avatar" class="custom-file-input" id="userAvatarInput" onchange="previewImages(this, 'user-avatar-preview')">
+                            <input type="file" name="avatar" class="custom-file-input @error('avatar') is-invalid @enderror" id="userAvatarInput" accept="image/jpeg,image/png,image/webp" onchange="previewImages(this, 'user-avatar-preview')" required>
                             <label class="custom-file-label" for="userAvatarInput">Chọn ảnh...</label>
                         </div>
+                        @error('avatar') <span class="text-danger small d-block">{{ $message }}</span> @enderror
                         <div id="user-avatar-preview" class="d-flex flex-wrap mt-2"></div>
                     </div>
                 </div>
@@ -122,3 +130,24 @@
     </div>
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    (function () {
+        const roleSelect = document.getElementById('userRoleSelect');
+        const shiftSelect = document.getElementById('defaultShiftSelect');
+        const shiftLabel = document.getElementById('defaultShiftLabel');
+
+        function updateShiftRequirement() {
+            const selectedRole = roleSelect.options[roleSelect.selectedIndex];
+            const isStaff = selectedRole && selectedRole.dataset.role === 'staff';
+            shiftSelect.required = Boolean(isStaff);
+            shiftLabel.innerHTML = 'Ca làm việc cố định (Dành cho nhân viên)' +
+                (isStaff ? ' <span class="text-danger">*</span>' : ':');
+        }
+
+        roleSelect.addEventListener('change', updateShiftRequirement);
+        updateShiftRequirement();
+    })();
+</script>
+@endpush

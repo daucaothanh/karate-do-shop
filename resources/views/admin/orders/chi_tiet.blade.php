@@ -34,6 +34,8 @@
                     <span class="badge-status badge-processing font-weight-bold" style="font-size: 15px;"><i class="fa-solid fa-box mr-1"></i> Đang đóng gói / chuẩn bị hàng</span>
                 @elseif($order->status === 'shipping')
                     <span class="badge-status badge-shipping font-weight-bold" style="font-size: 15px;"><i class="fa-solid fa-truck mr-1"></i> Đang giao hàng</span>
+                @elseif($order->status === 'refunded' || $order->refunded_at)
+                    <span class="badge badge-info font-weight-bold" style="font-size: 15px;"><i class="fa-solid fa-money-bill-transfer mr-1"></i> Đã hoàn tiền</span>
                 @elseif($order->status === 'completed')
                     <span class="badge-status badge-completed font-weight-bold" style="font-size: 15px;"><i class="fa-solid fa-check mr-1"></i> Đã hoàn thành đơn</span>
                 @elseif($order->status === 'cancelled')
@@ -47,7 +49,7 @@
                     <button type="button" class="btn btn-secondary font-weight-bold" disabled style="cursor: not-allowed;" title="Tài khoản Admin không duyệt đơn. Quyền duyệt đơn thuộc về Nhân viên trực ca.">
                         <i class="fa-solid fa-lock mr-1"></i> Admin không duyệt đơn
                     </button>
-                @elseif($currentUser && $currentUser->canApproveOrders())
+                @elseif($canApproveThisOrder)
                     <!-- Status Update Form Button (Nhân viên đúng ca trực) -->
                     <button type="button" class="btn btn-karate font-weight-bold shadow-sm" data-toggle="modal" data-target="#updateStatusModal">
                         <i class="fa-solid fa-pen mr-1"></i> Cập nhật trạng thái đơn (Duyệt đơn)
@@ -63,6 +65,86 @@
     </div>
 </div>
 
+@if($order->return_requested_at)
+    <div class="x_panel border-warning">
+        <div class="x_title">
+            <h2><i class="fa-solid fa-rotate-left text-warning mr-1"></i> Yêu cầu hoàn hàng của khách</h2>
+            <div class="clearfix"></div>
+        </div>
+        <div class="x_content">
+            <p><strong>Thời gian gửi:</strong> {{ $order->return_requested_at->format('d/m/Y H:i') }}</p>
+            <p><strong>Lý do:</strong> {{ $order->return_reason }}</p>
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <strong class="d-block mb-2">Ảnh tình trạng sản phẩm/đơn hàng</strong>
+                    <a href="{{ asset('storage/' . $order->return_damage_photo) }}" target="_blank" rel="noopener">
+                        <img src="{{ asset('storage/' . $order->return_damage_photo) }}" alt="Ảnh tình trạng đơn hàng #{{ $order->id }}" class="img-fluid rounded border" style="max-height: 320px; object-fit: contain;">
+                    </a>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <strong class="d-block mb-2">QR nhận tiền hoàn</strong>
+                    <a href="{{ asset('storage/' . $order->refund_qr_image) }}" target="_blank" rel="noopener">
+                        <img src="{{ asset('storage/' . $order->refund_qr_image) }}" alt="QR nhận tiền hoàn đơn #{{ $order->id }}" class="img-fluid rounded border" style="max-height: 320px; object-fit: contain;">
+                    </a>
+                </div>
+            </div>
+
+            @if($order->refunded_at)
+                <div class="alert alert-success mb-0">
+                    <strong><i class="fa-solid fa-circle-check mr-1"></i> Đã hoàn tiền cho khách</strong>
+                    <div class="mt-1"><strong><i class="fa-solid fa-box-open mr-1"></i> Shop đã nhận hàng hoàn</strong></div>
+                    <div class="mt-1">Số tiền: <strong>{{ number_format((float) $order->refund_amount, 0, ',', '.') }} ₫</strong></div>
+                    <div>Thời gian chuyển: {{ $order->refunded_at->format('d/m/Y H:i') }}</div>
+                    @if($order->refund_proof_image)
+                        <a href="{{ asset('storage/' . $order->refund_proof_image) }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-success mt-2">
+                            <i class="fa-solid fa-receipt mr-1"></i> Xem biên lai đã gửi khách
+                        </a>
+                    @endif
+                </div>
+            @elseif($currentUser && $currentUser->isAdmin())
+                <div class="card border-danger">
+                    <div class="card-body">
+                        <h5 class="font-weight-bold text-danger"><i class="fa-solid fa-money-bill-transfer mr-1"></i> Hoàn tiền cho khách (chỉ Admin)</h5>
+                        <p class="mb-1">Số tiền cần chuyển: <strong class="text-danger">{{ number_format((float) $order->total_price, 0, ',', '.') }} ₫</strong></p>
+                        <p class="mb-2">Nội dung chuyển khoản: <strong>HOAN TIEN DH{{ $order->id }}</strong></p>
+                        <p class="small text-muted">Quét QR nhận tiền của khách ở trên. Sau khi chuyển đúng số tiền và nội dung, tải biên lai để gửi cho khách và ghi nhận hoàn tiền.</p>
+                        <form action="{{ route('admin.orders.return.refund', $order->id) }}" method="POST" enctype="multipart/form-data">
+                            @csrf
+                            <div class="form-check mb-3">
+                                <input type="checkbox" id="returnReceived" name="return_received" value="1" class="form-check-input" required>
+                                <label for="returnReceived" class="form-check-label font-weight-bold">Tôi xác nhận shop đã nhận và kiểm tra hàng khách hoàn.</label>
+                            </div>
+                            <div class="form-group">
+                                <label for="refundProof" class="font-weight-bold">Ảnh biên lai chuyển khoản <span class="text-danger">*</span></label>
+                                <input type="file" id="refundProof" name="refund_proof" class="form-control-file @error('refund_proof') is-invalid @enderror" accept="image/jpeg,image/png,image/webp" required>
+                                @error('refund_proof') <small class="d-block text-danger">{{ $message }}</small> @enderror
+                            </div>
+                            <button type="submit" class="btn btn-danger font-weight-bold" onclick="return confirm('Xác nhận đã chuyển đúng {{ number_format((float) $order->total_price, 0, ',', '.') }} ₫ và muốn gửi biên lai cho khách?')">
+                                <i class="fa-solid fa-paper-plane mr-1"></i> Xác nhận đã chuyển & gửi biên lai
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            @elseif($currentUser && $currentUser->isStaff())
+                <div class="alert alert-info mb-0">
+                    @if($order->return_reported_at)
+                        <strong><i class="fa-solid fa-circle-check mr-1"></i> Đã báo quản trị viên</strong>
+                        <div>Người báo: {{ $order->returnReportedBy->name ?? 'Nhân viên' }} · {{ $order->return_reported_at->format('d/m/Y H:i') }}</div>
+                    @else
+                        <p class="mb-2">Nhân viên chỉ kiểm tra thông tin và báo quản trị viên. Việc chuyển tiền, xác nhận hoàn tiền và gửi biên lai chỉ do Admin thực hiện.</p>
+                        <form action="{{ route('admin.orders.return.report', $order->id) }}" method="POST">
+                            @csrf
+                            <button type="submit" class="btn btn-info font-weight-bold">
+                                <i class="fa-solid fa-bell mr-1"></i> Báo quản trị viên xử lý
+                            </button>
+                        </form>
+                    @endif
+                </div>
+            @endif
+        </div>
+    </div>
+@endif
+
 @if($currentUser && $currentUser->isAdmin())
     <div class="alert alert-secondary border-secondary shadow-sm mb-3">
         <div class="d-flex align-items-center">
@@ -77,7 +159,7 @@
     </div>
 @elseif($currentUser && !$currentUser->canApproveOrders())
     @php
-        $currentShiftName = \App\Models\WorkShift::getCurrentShiftName();
+        $currentShiftName = \App\Models\CaLamViec::getCurrentShiftName();
         $userShiftName = $currentUser->defaultShift ? $currentUser->defaultShift->name : 'Chưa phân ca';
     @endphp
     <div class="alert alert-warning border-warning shadow-sm mb-3">
@@ -119,6 +201,9 @@
                 <p class="mb-1"><strong>Ca làm việc:</strong> <span class="badge badge-light border text-dark font-weight-bold">{{ $order->shift_name ?: 'Chưa gán ca' }}</span></p>
                 <p class="mb-1"><strong>Nhân viên phụ trách:</strong> <span class="text-primary font-weight-bold">{{ $order->handledByStaff->name ?? 'Chưa phân công' }}</span></p>
                 <p class="mb-0"><strong>Thời gian xử lý:</strong> <small class="text-muted">{{ $order->confirmed_at ? $order->confirmed_at->format('d/m/Y H:i:s') : 'Chưa ghi nhận' }}</small></p>
+                @if($order->customer_received_at)
+                    <p class="mb-0"><strong>Khách xác nhận đã nhận:</strong> <small class="text-success">{{ $order->customer_received_at->format('d/m/Y H:i:s') }}</small></p>
+                @endif
             </div>
         </div>
 
@@ -161,17 +246,36 @@
                         <a href="{{ asset('storage/' . $payment->payment_proof) }}" target="_blank" rel="noopener">
                             <img src="{{ asset('storage/' . $payment->payment_proof) }}" alt="Ảnh xác nhận thanh toán đơn #{{ $order->id }}" class="img-fluid rounded border" style="max-height: 320px; width: 100%; object-fit: contain; background: #fff;">
                         </a>
-                        @if($order->status !== 'cancelled' && $payment->status !== 'completed')
+                        @if($payment->verification_message)
+                            <div class="alert {{ $payment->status === 'failed' ? 'alert-danger' : 'alert-info' }} py-2 px-3 mt-2 mb-0 small">
+                                {{ $payment->verification_message }}
+                            </div>
+                        @endif
+                        @if($order->status !== 'cancelled')
                             <form action="{{ route('admin.orders.payment-proof.approve', $order->id) }}" method="POST" class="mt-2">
                                 @csrf
                                 @method('PATCH')
-                                <button type="submit" class="btn btn-success btn-block font-weight-bold" onclick="return confirm('Xác nhận ảnh hợp lệ và ghi nhận thanh toán đầy đủ?')">
-                                    <i class="fa-solid fa-circle-check mr-1"></i> Xác nhận ảnh & thanh toán
+                                <label for="approveTransferAt" class="small font-weight-bold">Ngày giờ chuyển khoản ghi trên bill:</label>
+                                <input type="datetime-local" id="approveTransferAt" name="transfer_at" class="form-control form-control-sm mb-2" value="{{ old('transfer_at', optional($payment->transfer_at)->format('Y-m-d\TH:i')) }}" required>
+                                @error('transfer_at')
+                                    <small class="d-block text-danger mb-2">{{ $message }}</small>
+                                @enderror
+                                <button type="submit" class="btn btn-success btn-block font-weight-bold" onclick="return confirm('Xác nhận ngày giờ trên bill?')">
+                                    <i class="fa-solid fa-circle-check mr-1"></i>
+                                    {{ $payment->status === 'completed' ? 'Cập nhật giờ trên bill' : 'Xác nhận ảnh & thanh toán' }}
                                 </button>
                             </form>
-                        @else
+                        @endif
+                        @if($payment->status === 'completed')
                             <div class="alert alert-success py-2 px-3 mt-2 mb-0 small font-weight-bold">
-                                <i class="fa-solid fa-check mr-1"></i> Đã xác nhận thanh toán, đơn vẫn chờ nhân viên duyệt
+                                <i class="fa-solid fa-check mr-1"></i>
+                                @if($order->status === 'refunded' || $order->refunded_at)
+                                    Thanh toán đơn hàng đã được hoàn tiền cho khách
+                                @elseif($order->status === 'processing' || $order->status === 'shipping' || $order->status === 'completed')
+                                    Đã xác nhận thanh toán và đơn hàng đã được duyệt
+                                @else
+                                    Đã xác nhận thanh toán; đơn hàng đang chờ duyệt
+                                @endif
                             </div>
                         @endif
                     </div>
@@ -182,7 +286,9 @@
                 @endif
 
                 <p class="mb-2"><strong>Trạng thái:</strong>
-                    @if($payment && $payment->status === 'completed')
+                    @if($order->status === 'refunded' || $order->refunded_at || ($payment && $payment->status === 'refunded'))
+                        <span class="badge badge-info px-2 py-1"><i class="fa-solid fa-rotate-left mr-1"></i> Đã hoàn tiền</span>
+                    @elseif($payment && $payment->status === 'completed')
                         <span class="badge badge-success px-2 py-1"><i class="fa-solid fa-check mr-1"></i> Đã thanh toán</span>
                     @elseif($payment && $payment->status === 'failed')
                         <span class="badge badge-danger px-2 py-1"><i class="fa-solid fa-xmark mr-1"></i> Thất bại</span>
@@ -190,8 +296,20 @@
                         <span class="badge badge-warning text-dark px-2 py-1"><i class="fa-solid fa-clock mr-1"></i> Chưa thanh toán</span>
                     @endif
                 </p>
+                @if($payment && $payment->status === 'completed' && $payment->transfer_at)
+                    <p class="mb-2">
+                        <strong>Thời gian chuyển khoản:</strong>
+                        {{ $payment->transfer_at->format('d/m/Y H:i') }}
+                    </p>
+                @elseif($payment && $payment->status === 'completed')
+                    <p class="mb-2">
+                        <strong>Thời gian trên bill:</strong>
+                        <span class="text-warning">Chưa ghi nhận</span>
+                    </p>
+                @endif
 
                     <!-- Form to update payment status -->
+                    @if(!$order->refunded_at && (!$payment || $payment->status !== 'refunded'))
                     <form action="{{ route('admin.orders.payment', $order->id) }}" method="POST" class="mt-3 pt-2 border-top">
                         @csrf
                         @method('PATCH')
@@ -201,13 +319,13 @@
                                 <option value="pending" {{ ($payment && $payment->status === 'pending') ? 'selected' : '' }}>⏳ Chưa thanh toán</option>
                                 <option value="completed" {{ ($payment && $payment->status === 'completed') ? 'selected' : '' }}>✅ Đã thanh toán đầy đủ</option>
                                 <option value="failed" {{ ($payment && $payment->status === 'failed') ? 'selected' : '' }}>❌ Thanh toán thất bại</option>
-                                <option value="refunded" {{ ($payment && $payment->status === 'refunded') ? 'selected' : '' }}>↩️ Đã hoàn tiền</option>
                             </select>
                         </div>
                         <button type="submit" class="btn btn-outline-primary btn-block font-weight-bold py-2 shadow-sm" style="border-radius: 8px; font-size: 14px;">
                             <i class="fa-solid fa-check mr-1"></i> Cập nhật thanh toán
                         </button>
                     </form>
+                    @endif
             </div>
         </div>
     </div>
@@ -301,7 +419,7 @@
     </div>
 </div>
 
-@if($currentUser && $currentUser->canApproveOrders())
+@if($canApproveThisOrder)
 <!-- Modal Update Status -->
 <div class="modal fade" id="updateStatusModal" tabindex="-1" role="dialog" aria-labelledby="updateStatusModalLabel" aria-hidden="true">
     <div class="modal-dialog" role="document">

@@ -3,10 +3,10 @@
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
-use App\Models\Category;
-use App\Models\Product;
-use App\Models\ProductImage;
-use App\Models\WorkShift;
+use App\Models\DanhMuc;
+use App\Models\SanPham;
+use App\Models\HinhAnhSanPham;
+use App\Models\CaLamViec;
 use Illuminate\Support\Str;
 
 class KarateShopSeeder extends Seeder
@@ -51,7 +51,7 @@ class KarateShopSeeder extends Seeder
 
         $catMap = [];
         foreach ($categories as $cat) {
-            $createdCat = Category::updateOrCreate(['slug' => $cat['slug']], $cat);
+            $createdCat = DanhMuc::updateOrCreate(['slug' => $cat['slug']], $cat);
             $catMap[$cat['slug']] = $createdCat->id;
         }
 
@@ -203,12 +203,12 @@ class KarateShopSeeder extends Seeder
             $images = $prodData['images'];
             unset($prodData['images']);
 
-            $product = Product::updateOrCreate(['slug' => $prodData['slug']], $prodData);
+            $product = SanPham::updateOrCreate(['slug' => $prodData['slug']], $prodData);
 
             // Xóa ảnh cũ và thêm ảnh mới
             $product->images()->delete();
             foreach ($images as $img) {
-                ProductImage::create([
+                HinhAnhSanPham::create([
                     'product_id' => $product->id,
                     'image' => $img,
                 ]);

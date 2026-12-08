@@ -114,6 +114,51 @@
         .badge.badge-secondary, .badge-secondary { color: #fff !important; background-color: #64748b !important; }
         .badge.badge-dark, .badge-dark { color: #fff !important; background-color: #1e293b !important; }
         .badge.badge-light, .badge-light { color: #1e293b !important; background-color: #f1f5f9 !important; border: 1px solid #cbd5e1; }
+
+        .notification-bell-wrapper {
+            position: relative;
+        }
+
+        .notification-bell-wrapper > ul > li > ul.notification-dropdown-panel {
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(-10px);
+            transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+            max-height: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .notification-bell-wrapper:hover > ul > li > ul.notification-dropdown-panel,
+        .notification-bell-wrapper:focus-within > ul > li > ul.notification-dropdown-panel,
+        .notification-bell-wrapper.unread-visible > ul > li > ul.notification-dropdown-panel,
+        .notification-bell-wrapper > ul > li > ul.notification-dropdown-panel.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+            max-height: 420px;
+            pointer-events: auto;
+        }
+
+        .notification-list-scroll {
+            max-height: 320px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #c4cbd4 transparent;
+        }
+
+        .notification-list-scroll::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .notification-list-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .notification-list-scroll::-webkit-scrollbar-thumb {
+            background: #c4cbd4;
+            border-radius: 999px;
+        }
     </style>
 </head>
 

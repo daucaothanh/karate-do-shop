@@ -156,6 +156,9 @@
 @endpush
 
 @section('content')
+@php
+    $averageRating = $product->reviews->avg('rating');
+@endphp
 <!-- SHOP DETAILS AREA START -->
 <div class="ltn__shop-details-area pb-85 pt-40">
     <div class="container">
@@ -187,12 +190,12 @@
             <div class="col-lg-6 col-md-12 mb-40">
                 <div class="modal-product-info shop-details-info pl-0 pl-lg-4">
                     <div class="product-ratting mb-2 text-warning">
-                        <i class="fas fa-star"></i>
-                        <i class="fas fa-star"></i>
-                        <i class="fas fa-star"></i>
-                        <i class="fas fa-star"></i>
-                        <i class="fas fa-star"></i>
-                        <span class="text-muted small ml-2 font-weight-normal">(Đánh giá 5.0 sao - Hàng chính hãng)</span>
+                        @for($i = 1; $i <= 5; $i++)
+                            <i class="fas fa-star {{ $averageRating && $i <= round($averageRating) ? '' : 'text-muted' }}"></i>
+                        @endfor
+                        <span class="text-muted small ml-2 font-weight-normal">
+                            {{ $averageRating ? number_format($averageRating, 1) . ' sao từ ' . $product->reviews->count() . ' đánh giá' : 'Chưa có đánh giá' }}
+                        </span>
                     </div>
 
                     <h3 class="font-weight-bold text-dark mb-2">{{ $product->name }}</h3>
@@ -274,11 +277,23 @@
                         <!-- Size Selector -->
                         @if($product->sizes)
                             @php
-                                $sizeList = array_values(array_filter(array_map('trim', explode(',', $product->sizes))));
-                                $defaultSize = $sizeList[0] ?? '';
-                                $sizeStocks = $product->size_stocks ?? [];
+                                $sizeList = array_values(array_filter(
+                                    array_map('trim', explode(',', $product->sizes)),
+                                    fn ($size) => $size !== ''
+                                ));
+                                $sizeOptions = [];
+                                foreach ($sizeList as $size) {
+                                    $customerSize = \App\Models\SanPham::letterSizeFor($size) ?? $size;
+                                    $sizeOptions[$customerSize] = [
+                                        'value' => $customerSize,
+                                        'label' => $customerSize,
+                                        'stock' => $product->stockForSize($customerSize),
+                                    ];
+                                }
+                                $sizeOptions = array_values($sizeOptions);
+                                $defaultSize = $sizeOptions[0]['value'] ?? '';
                             @endphp
-                            @if(count($sizeList) > 0)
+                            @if(count($sizeOptions) > 0)
                                 <div class="karate-option-wrap">
                                     <label class="karate-option-label">
                                         <i class="fas fa-ruler-combined text-success"></i> Chọn Kích thước / Size:
@@ -286,13 +301,14 @@
                                     </label>
                                     <input type="hidden" name="size" id="selectedSizeInput" value="{{ $defaultSize }}">
                                     <div class="d-flex flex-wrap" style="gap: 10px;">
-                                        @foreach($sizeList as $idx => $s)
+                                        @foreach($sizeOptions as $idx => $sizeOption)
                                             <button type="button" 
                                                     class="karate-size-chip {{ $idx === 0 ? 'active' : '' }}" 
-                                                    data-size="{{ $s }}"
-                                                    data-stock="{{ array_key_exists($s, $sizeStocks) ? (int) $sizeStocks[$s] : $product->stock }}"
-                                                    onclick="selectSize('{{ $s }}', this)">
-                                                {{ $s }} <small class="d-block text-muted">({{ array_key_exists($s, $sizeStocks) ? (int) $sizeStocks[$s] : $product->stock }})</small>
+                                                    data-size="{{ $sizeOption['value'] }}"
+                                                    data-label="{{ $sizeOption['label'] }}"
+                                                    data-stock="{{ $sizeOption['stock'] }}"
+                                                    onclick="selectSize(this.dataset.size, this)">
+                                                {{ $sizeOption['label'] }} <small class="d-block text-muted">({{ $sizeOption['stock'] }})</small>
                                             </button>
                                         @endforeach
                                     </div>
@@ -352,20 +368,21 @@
                             <thead class="bg-light">
                                 <tr>
                                     <th>Size số</th>
+                                    <th>Size chữ tương ứng</th>
                                     <th>Chiều cao võ sinh (cm)</th>
                                     <th>Cân nặng phù hợp (kg)</th>
                                     <th>Độ tuổi khuyến nghị</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr><td><strong>Size 00 (Số 0)</strong></td><td>110cm - 120cm</td><td>18kg - 25kg</td><td>Thiếu nhi (5 - 7 tuổi)</td></tr>
-                                <tr><td><strong>Size 01 (Số 1)</strong></td><td>120cm - 130cm</td><td>25kg - 32kg</td><td>Thiếu nhi (8 - 10 tuổi)</td></tr>
-                                <tr><td><strong>Size 02 (Số 2)</strong></td><td>130cm - 140cm</td><td>32kg - 40kg</td><td>Thiếu niên (11 - 13 tuổi)</td></tr>
-                                <tr><td><strong>Size 03 (Số 3)</strong></td><td>140cm - 150cm</td><td>40kg - 50kg</td><td>Học sinh / Người lớn form nhỏ</td></tr>
-                                <tr><td><strong>Size 04 (Số 4)</strong></td><td>150cm - 160cm</td><td>50kg - 62kg</td><td>Người lớn chuẩn</td></tr>
-                                <tr><td><strong>Size 05 (Số 5)</strong></td><td>160cm - 170cm</td><td>62kg - 75kg</td><td>Người lớn chuẩn</td></tr>
-                                <tr><td><strong>Size 06 (Số 6)</strong></td><td>170cm - 180cm</td><td>75kg - 88kg</td><td>Người lớn cao to</td></tr>
-                                <tr><td><strong>Size 07 (Số 7)</strong></td><td>180cm - 190cm</td><td>> 88kg</td><td>Võ sĩ ngoại cỡ</td></tr>
+                                <tr><td><strong>Size 00 (Số 0)</strong></td><td><strong>M</strong></td><td>110cm - 120cm</td><td>18kg - 25kg</td><td>Thiếu nhi (5 - 7 tuổi)</td></tr>
+                                <tr><td><strong>Size 01 (Số 1)</strong></td><td><strong>M</strong></td><td>120cm - 130cm</td><td>25kg - 32kg</td><td>Thiếu nhi (8 - 10 tuổi)</td></tr>
+                                <tr><td><strong>Size 02 (Số 2)</strong></td><td><strong>M</strong></td><td>130cm - 140cm</td><td>32kg - 40kg</td><td>Thiếu niên (11 - 13 tuổi)</td></tr>
+                                <tr><td><strong>Size 03 (Số 3)</strong></td><td><strong>L</strong></td><td>140cm - 150cm</td><td>40kg - 50kg</td><td>Học sinh / Người lớn form nhỏ</td></tr>
+                                <tr><td><strong>Size 04 (Số 4)</strong></td><td><strong>L</strong></td><td>150cm - 160cm</td><td>50kg - 62kg</td><td>Người lớn chuẩn</td></tr>
+                                <tr><td><strong>Size 05 (Số 5)</strong></td><td><strong>XL</strong></td><td>160cm - 170cm</td><td>62kg - 75kg</td><td>Người lớn chuẩn</td></tr>
+                                <tr><td><strong>Size 06 (Số 6)</strong></td><td><strong>2XL</strong></td><td>170cm - 180cm</td><td>75kg - 88kg</td><td>Người lớn cao to</td></tr>
+                                <tr><td><strong>Size 07 (Số 7)</strong></td><td><strong>2XL</strong></td><td>180cm - 190cm</td><td>> 88kg</td><td>Võ sĩ ngoại cỡ</td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -379,6 +396,63 @@
                         <li class="mb-2">Đền bù 200% nếu phát hiện sản phẩm không đúng chất lượng cam kết.</li>
                     </ul>
                 </div>
+            </div>
+
+            <div class="mt-5" id="product-reviews">
+                <h4 class="font-weight-bold mb-3">
+                    Đánh giá sản phẩm ({{ $product->reviews->count() }})
+                </h4>
+
+                @if(session('success'))
+                    <div class="alert alert-success" role="alert">{{ session('success') }}</div>
+                @endif
+
+                @auth
+                    <form method="POST" action="{{ route('products.reviews.store', $product->slug) }}" class="border rounded p-4 mb-4 bg-white">
+                        @csrf
+                        <div class="form-group">
+                            <label for="rating" class="font-weight-bold">Số sao đánh giá</label>
+                            <select name="rating" id="rating" class="form-control @error('rating') is-invalid @enderror" required>
+                                <option value="">-- Chọn số sao --</option>
+                                @for($i = 5; $i >= 1; $i--)
+                                    <option value="{{ $i }}" {{ old('rating') == $i ? 'selected' : '' }}>
+                                        {{ $i }} sao
+                                    </option>
+                                @endfor
+                            </select>
+                            @error('rating') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="form-group">
+                            <label for="comment" class="font-weight-bold">Nhận xét</label>
+                            <textarea name="comment" id="comment" rows="3" maxlength="1000" class="form-control @error('comment') is-invalid @enderror" placeholder="Chia sẻ cảm nhận của bạn về sản phẩm">{{ old('comment') }}</textarea>
+                            @error('comment') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <button type="submit" class="btn btn-danger">Gửi đánh giá</button>
+                    </form>
+                @else
+                    <p class="border rounded p-3 bg-light">
+                        <a href="{{ route('login') }}">Đăng nhập</a> để gửi đánh giá sản phẩm.
+                    </p>
+                @endauth
+
+                @forelse($product->reviews->sortByDesc('created_at') as $review)
+                    <div class="border-bottom py-3">
+                        <div class="d-flex justify-content-between">
+                            <strong>{{ $review->user->name ?? 'Khách hàng' }}</strong>
+                            <small class="text-muted">{{ $review->created_at->format('d/m/Y H:i') }}</small>
+                        </div>
+                        <div class="text-warning my-1">
+                            @for($i = 1; $i <= 5; $i++)
+                                <i class="fas fa-star {{ $i <= $review->rating ? '' : 'text-muted' }}"></i>
+                            @endfor
+                        </div>
+                        @if($review->comment)
+                            <p class="mb-0">{{ $review->comment }}</p>
+                        @endif
+                    </div>
+                @empty
+                    <p class="text-muted">Sản phẩm chưa có đánh giá nào.</p>
+                @endforelse
             </div>
         </div>
     </div>
@@ -404,7 +478,7 @@
         var input = document.getElementById('selectedSizeInput');
         var label = document.getElementById('selectedSizeLabel');
         if (input) input.value = sizeName;
-        if (label) label.innerText = sizeName;
+        if (label) label.innerText = btn ? btn.dataset.label : sizeName;
 
         var allChips = document.querySelectorAll('.karate-size-chip');
         allChips.forEach(function(chip) {

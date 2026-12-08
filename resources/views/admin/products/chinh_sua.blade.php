@@ -82,16 +82,17 @@
 
                     @php $sizeStocks = $product->size_stocks ?? []; @endphp
                     <div class="card p-3 mb-3 border border-danger" style="background: #fffafa; border-radius: 8px;">
-                        <label class="font-weight-bold text-danger mb-2"><i class="fa-solid fa-ruler-combined mr-1"></i> Tồn kho theo size S / M / L / XL</label>
+                        <label class="font-weight-bold text-danger mb-2"><i class="fa-solid fa-ruler-combined mr-1"></i> Tồn kho theo size S / M / L / XL / 2XL / 3XL / 4XL / 5XL</label>
                         <div class="row">
-                            @foreach(['S', 'M', 'L', 'XL'] as $size)
+                            @foreach(['S', 'M', 'L', 'XL', '2XL', '3XL', '4XL', '5XL'] as $size)
                                 <div class="col-6 col-md-3 form-group mb-2">
                                     <label class="small font-weight-bold">Size {{ $size }}</label>
-                                    <input type="number" name="size_stocks[{{ $size }}]" class="form-control size-stock-input" min="0" value="{{ old('size_stocks.' . $size, $sizeStocks[$size] ?? '') }}">
+                                    @php $stockKeys = $product->stockKeysForSize($size); @endphp
+                                    <input type="number" name="size_stocks[{{ $size }}]" class="form-control size-stock-input" min="0" value="{{ old('size_stocks.' . $size, $stockKeys ? $product->stockForSize($size) : '') }}">
                                 </div>
                             @endforeach
                         </div>
-                        <small class="text-muted">Tổng tồn kho sẽ tự động bằng tổng số lượng của bốn size trên.</small>
+                        <small class="text-muted">Tổng tồn kho sẽ tự động bằng tổng số lượng của các size trên.</small>
                     </div>
 
                     <!-- Colors & Sizes Attributes Card -->
